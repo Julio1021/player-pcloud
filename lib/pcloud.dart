@@ -516,7 +516,7 @@ class PCloud extends ChangeNotifier {
     vs.sort((x, y) => alt(y).compareTo(alt(x)));
     final ok = vs.where((v) => alt(v) <= altura + 8).toList();
     final v = ok.isNotEmpty ? ok.first : vs.last;
-    return Link(_montar(v));
+    return Link(_montar(Map<String, dynamic>.from(v)));
   }
 
   /// Link para abrir um material (PDF etc.) no navegador.

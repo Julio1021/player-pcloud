@@ -88,6 +88,9 @@ class Cor {
   static Color get ambar => p.ambar;
   static Color get erro => p.erro;
 
+  /// Destaque legível por cima de imagem/vídeo escuro.
+  static Color get destaqueNoEscuro => p.claro ? const Color(0xFF7CF0C0) : p.p3;
+
   /// Tinta por cima do fundo (preto no tema claro, branco no escuro), com transparência.
   static Color tinta(double a) => (p.claro ? const Color(0xFF0D1F17) : Colors.white).withValues(alpha: a);
 

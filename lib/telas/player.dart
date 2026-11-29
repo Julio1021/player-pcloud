@@ -886,7 +886,7 @@ class _ProximaAula extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('PRÓXIMA AULA', style: Txt.mini.copyWith(color: Cor.ciano, letterSpacing: 1.2)),
+              Text('PRÓXIMA AULA', style: Txt.mini.copyWith(color: Cor.destaqueNoEscuro, letterSpacing: 1.2)),
               const SizedBox(height: 4),
               Text(s.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: Txt.corpoForte.copyWith(color: Colors.white)),
               const SizedBox(height: 8),

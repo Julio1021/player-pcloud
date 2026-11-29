@@ -239,7 +239,7 @@ class _Destaque extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: .45), borderRadius: BorderRadius.circular(100)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Container(width: 7, height: 7, decoration: BoxDecoration(color: Cor.ciano, shape: BoxShape.circle)),
+                      Container(width: 7, height: 7, decoration: BoxDecoration(color: Cor.destaqueNoEscuro, shape: BoxShape.circle)),
                       const SizedBox(width: 6),
                       Text('CONTINUE DE ONDE PAROU', style: Txt.mini.copyWith(color: Colors.white, letterSpacing: 1)),
                     ]),
@@ -251,7 +251,7 @@ class _Destaque extends StatelessWidget {
                   bottom: 16,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     if (curso.isNotEmpty)
-                      Text(curso.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Txt.mini.copyWith(color: Cor.ciano, letterSpacing: 1.1)),
+                      Text(curso.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: Txt.mini.copyWith(color: Cor.destaqueNoEscuro, letterSpacing: 1.1)),
                     const SizedBox(height: 4),
                     Text(a.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: Txt.tituloM.copyWith(color: Colors.white)),
                     const SizedBox(height: 12),

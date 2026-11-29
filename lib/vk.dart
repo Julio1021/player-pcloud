@@ -189,6 +189,7 @@ class Vk extends ChangeNotifier {
     ('VK para iPhone', '3140623', 'VeWdmVclDCtn6ihuP1nt', 'VKClient/1.0 (iPhone; iOS 16; Minhas Aulas)'),
     ('VK para iPad', '3682744', 'mY6CDUswIVdJLCD3j15n', 'VKClient/1.0 (iPad; iOS 16; Minhas Aulas)'),
     ('VK para Windows', '3697615', 'AlVXZFMUqyrnABp8ncuU', 'VKWindows/1.0 (Windows 10; Minhas Aulas)'),
+    ('VK Admin', '6121396', 'bRLpL4VXAp9Cd0OSncore', 'VKAndroidApp/8.30-15500 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt; 2400x1080)'),
   ];
 
   /// App de conexão escolhido no login por senha (-1 = tentar todos, automático).

@@ -734,7 +734,8 @@ class _TelaLoginVkState extends State<TelaLoginVk> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('Entrar como qual app?', style: Txt.tituloM)),
           for (var k = 0; k < Vk.clientesDiretos.length; k++)
-            _itemCliente(c, k, Vk.clientesDiretos[k].$1, k == 0 ? 'Não funciona pela página' : (k == 1 ? 'Recomendado' : null), _ci),
+            _itemCliente(c, k, Vk.clientesDiretos[k].$1,
+                k == 0 ? 'Não funciona pela página' : (k == 1 ? 'Recomendado' : (k == Vk.clientesDiretos.length - 1 ? 'Também funciona pela página' : null)), _ci),
         ]),
       ),
     );

@@ -324,6 +324,8 @@ class PCloud extends ChangeNotifier {
         2094 || 2095 => 'A conexão com o pCloud não vale mais. Entre de novo.',
         2000 => 'E-mail ou senha incorretos.',
         2297 || 2064 => 'Digite o código da verificação em duas etapas.',
+        1022 => 'Senha certa! Agora digite o código de verificação (do app autenticador, SMS ou do e-mail que o pCloud mandou).',
+        2012 => 'Código inválido ou vencido. Confira e tente de novo.',
         2003 => 'Sem permissão para abrir este arquivo.',
         2005 || 2009 => 'Esse arquivo ou pasta não existe mais no pCloud.',
         2044 => 'Esse arquivo não é um vídeo.',
@@ -404,6 +406,11 @@ class PCloud extends ChangeNotifier {
           return;
         } on PCloudErro catch (e) {
           erros.add('$regiao/$nome: ${e.codigo}');
+          if (e.codigo == 1022 && nome != 'digest') {
+            // senha certa: o pCloud quer um código de verificação (duas etapas ou e-mail de aparelho novo)
+            _comCodigo = (h, usuario, senha, nome == 'senha');
+            throw PCloudErro(1022, traduzir(1022, ''));
+          }
           if (e.codigo == 2297 || e.codigo == 2064) {
             // conta com verificação em duas etapas: o pCloud manda uma chave temporária
             final tok = ultimaResposta?['token'];
@@ -420,10 +427,35 @@ class PCloud extends ChangeNotifier {
   }
 
   (String, String?, String)? _duasEtapas;
-  bool get esperandoCodigo => _duasEtapas != null;
+  (String, String, String, bool)? _comCodigo; // servidor, e-mail, senha (só na memória), por POST
+  bool get esperandoCodigo => _duasEtapas != null || _comCodigo != null;
 
   /// Segunda etapa: o código do app autenticador / SMS / e-mail.
   Future<void> entrarCodigo(String codigo) async {
+    final cc = _comCodigo;
+    if (cc != null) {
+      final (h, usuario, senha, post) = cc;
+      final r = await _chamar(
+          'userinfo',
+          {
+            'getauth': '1',
+            'authexpire': '31536000',
+            'authinactiveexpire': '15552000',
+            'device': 'Minhas Aulas (Android)',
+            'username': usuario,
+            'password': senha,
+            'code': codigo.trim(),
+            'trustdevice': '1',
+          },
+          noHost: h,
+          semChave: true,
+          post: post);
+      final auth = r['auth'];
+      if (auth == null || '$auth'.isEmpty) throw const PCloudErro(-6, 'O pCloud não devolveu a chave de acesso.');
+      _comCodigo = null;
+      await _guardarLogin(h, '$auth', 'auth', (r['email'] as String?) ?? usuario);
+      return;
+    }
     final d = _duasEtapas;
     if (d == null) throw const PCloudErro(-6, 'Entre com e-mail e senha de novo.');
     final (h, tok, usuario) = d;

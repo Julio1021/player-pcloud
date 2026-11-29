@@ -116,7 +116,7 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           _erro = x.msg;
-          if (x.codigo == 2297) _pedeCodigo = true;
+          if (x.codigo == 2297 || x.codigo == 1022) _pedeCodigo = true;
         });
       }
     } catch (_) {

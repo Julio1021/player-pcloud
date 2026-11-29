@@ -102,7 +102,7 @@ class Reprodutor extends ChangeNotifier {
     final a = atual;
     if (a == null || a.audio) return const ['original'];
     final alt = a.altura;
-    return ['auto', 'original', for (final h in const ['720', '480', '360', '240']) if (alt == 0 || int.parse(h) < alt) h];
+    return ['auto', 'original', for (final h in const ['720', '480', '360', '240', '144']) if (alt == 0 || int.parse(h) < alt) h];
   }
 
   /// Texto curto da qualidade atual ("Auto · 720p", "Original").

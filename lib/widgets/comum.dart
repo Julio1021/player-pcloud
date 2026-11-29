@@ -20,28 +20,28 @@ class FundoAurora extends StatelessWidget {
           decoration: BoxDecoration(shape: BoxShape.circle, color: c.withValues(alpha: op * intensidade)),
         );
     return Stack(children: [
-      const Positioned.fill(child: ColoredBox(color: Cor.fundo)),
+      Positioned.fill(child: ColoredBox(color: Cor.fundo)),
       Positioned.fill(
         child: RepaintBoundary(
           child: ImageFiltered(
             imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70, tileMode: TileMode.decal),
             child: Stack(clipBehavior: Clip.none, children: [
-              Positioned(top: -w * .35, left: -w * .25, child: mancha(Cor.violeta, w * 1.0, .38)),
-              Positioned(top: -w * .2, right: -w * .45, child: mancha(Cor.magenta, w * .85, .26)),
-              Positioned(top: w * .55, right: -w * .35, child: mancha(Cor.ciano, w * .6, .12)),
+              Positioned(top: -w * .35, left: -w * .25, child: mancha(Cor.violeta, w * 1.0, Cor.claro ? .30 : .38)),
+              Positioned(top: -w * .2, right: -w * .45, child: mancha(Cor.magenta, w * .85, Cor.claro ? .30 : .26)),
+              Positioned(top: w * .55, right: -w * .35, child: mancha(Cor.ciano, w * .6, Cor.claro ? .16 : .12)),
             ]),
           ),
         ),
       ),
       // escurece embaixo para o conteúdo ficar legível
-      const Positioned.fill(
+      Positioned.fill(
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               stops: [0, .45, 1],
-              colors: [Color(0x0007070D), Color(0xB307070D), Cor.fundo],
+              colors: [Cor.fundo.withValues(alpha: 0), Cor.fundo.withValues(alpha: Cor.claro ? .55 : .7), Cor.fundo],
             ),
           ),
         ),
@@ -55,13 +55,13 @@ class FundoAurora extends StatelessWidget {
 class TextoDegrade extends StatelessWidget {
   final String texto;
   final TextStyle estilo;
-  final Gradient degrade;
-  const TextoDegrade(this.texto, {super.key, required this.estilo, this.degrade = Cor.degrade});
+  final Gradient? degrade;
+  const TextoDegrade(this.texto, {super.key, required this.estilo, this.degrade});
 
   @override
   Widget build(BuildContext context) => ShaderMask(
         blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => degrade.createShader(Offset.zero & r.size),
+        shaderCallback: (r) => (degrade ?? Cor.degrade).createShader(Offset.zero & r.size),
         child: Text(texto, style: estilo),
       );
 }
@@ -115,13 +115,13 @@ class Cartao extends StatelessWidget {
   final EdgeInsets padding;
   final VoidCallback? aoTocar;
   final double raio;
-  final Color cor;
-  const Cartao({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.aoTocar, this.raio = 22, this.cor = Cor.cartao});
+  final Color? cor;
+  const Cartao({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.aoTocar, this.raio = 22, this.cor});
 
   @override
   Widget build(BuildContext context) => Material(
-        color: cor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(raio), side: const BorderSide(color: Cor.borda)),
+        color: cor ?? Cor.cartao,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(raio), side: BorderSide(color: Cor.borda)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: aoTocar, child: Padding(padding: padding, child: child)),
       );
@@ -131,8 +131,8 @@ class Cartao extends StatelessWidget {
 class BarraProgresso extends StatelessWidget {
   final double valor;
   final double altura;
-  final Color fundo;
-  const BarraProgresso({super.key, required this.valor, this.altura = 4, this.fundo = const Color(0x22FFFFFF)});
+  final Color? fundo;
+  const BarraProgresso({super.key, required this.valor, this.altura = 4, this.fundo});
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -140,10 +140,10 @@ class BarraProgresso extends StatelessWidget {
         child: SizedBox(
           height: altura,
           child: Stack(children: [
-            Positioned.fill(child: ColoredBox(color: fundo)),
+            Positioned.fill(child: ColoredBox(color: fundo ?? Cor.tinta(.12))),
             FractionallySizedBox(
               widthFactor: valor.clamp(0.0, 1.0).toDouble(),
-              child: const DecoratedBox(decoration: BoxDecoration(gradient: Cor.degrade)),
+              child: DecoratedBox(decoration: BoxDecoration(gradient: Cor.degrade)),
             ),
           ]),
         ),
@@ -178,7 +178,7 @@ class _Anel extends CustomPainter {
     c.drawArc(dentro, 0, 6.2832, false, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
-      ..color = const Color(0x22FFFFFF));
+      ..color = Cor.tinta(.13));
     if (v <= 0) return;
     c.drawArc(
         dentro,
@@ -189,7 +189,7 @@ class _Anel extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 4
           ..strokeCap = StrokeCap.round
-          ..shader = const SweepGradient(colors: [Cor.violeta, Cor.magenta, Cor.violeta], transform: GradientRotation(-1.5708)).createShader(r));
+          ..shader = SweepGradient(colors: [Cor.violeta, Cor.magenta, Cor.violeta], transform: GradientRotation(-1.5708)).createShader(r));
   }
 
   @override
@@ -247,17 +247,17 @@ class Capa extends StatelessWidget {
 class Selo extends StatelessWidget {
   final String texto;
   final IconData? icone;
-  final Color cor;
+  final Color? cor;
   final Color? fundo;
-  const Selo(this.texto, {super.key, this.icone, this.cor = Cor.texto2, this.fundo});
+  const Selo(this.texto, {super.key, this.icone, this.cor, this.fundo});
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(color: fundo ?? Colors.white.withValues(alpha: .06), borderRadius: BorderRadius.circular(100)),
+        decoration: BoxDecoration(color: fundo ?? Cor.tinta(.06), borderRadius: BorderRadius.circular(100)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icone != null) ...[Icon(icone, size: 13, color: cor), const SizedBox(width: 4)],
-          Text(texto, style: Txt.mini.copyWith(color: cor)),
+          if (icone != null) ...[Icon(icone, size: 13, color: cor ?? Cor.texto2), const SizedBox(width: 4)],
+          Text(texto, style: Txt.mini.copyWith(color: cor ?? Cor.texto2)),
         ]),
       );
 }
@@ -281,3 +281,25 @@ Route<T> rota<T>(Widget tela) => PageRouteBuilder<T>(
         );
       },
     );
+
+/// Painel que sobe de baixo. Rola quando o conteúdo não cabe (tela pequena ou deitada).
+Future<T?> abrirPainel<T>({required BuildContext context, required WidgetBuilder builder}) => showModalBottomSheet<T>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(maxWidth: 600, maxHeight: MediaQuery.sizeOf(context).height * .88),
+      builder: (c) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(child: builder(c)),
+      ),
+    );
+
+/// Redesenha o app inteiro (depois de trocar o tema), sem perder a tela em que está.
+void reconstruirTudo() {
+  void r(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(r);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(r);
+}

@@ -65,7 +65,7 @@ class _TelaInicioState extends State<TelaInicio> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(_saudacao, style: Txt.legenda.copyWith(fontSize: 14)),
                               const SizedBox(height: 2),
-                              const TextoDegrade('Minhas Aulas', estilo: Txt.titulo, degrade: LinearGradient(colors: [Colors.white, Color(0xFFD9D2FF)])),
+                              TextoDegrade('Minhas Aulas', estilo: Txt.titulo, degrade: Cor.claro ? LinearGradient(colors: [Cor.texto, Cor.violeta]) : const LinearGradient(colors: [Colors.white, Color(0xFFD9D2FF)])),
                             ]),
                           ),
                           _BotaoRedondo(
@@ -88,10 +88,10 @@ class _TelaInicioState extends State<TelaInicio> {
                           padding: const EdgeInsets.all(14),
                           aoTocar: pc.atualizar,
                           child: Row(children: [
-                            const Icon(Icons.cloud_off_rounded, color: Cor.erro, size: 20),
+                            Icon(Icons.cloud_off_rounded, color: Cor.erro, size: 20),
                             const SizedBox(width: 10),
                             Expanded(child: Text(pc.erro!, style: Txt.corpo.copyWith(fontSize: 13))),
-                            const Icon(Icons.refresh_rounded, color: Cor.texto2, size: 20),
+                            Icon(Icons.refresh_rounded, color: Cor.texto2, size: 20),
                           ]),
                         ),
                       ),
@@ -173,8 +173,8 @@ class _BotaoRedondo extends StatelessWidget {
   const _BotaoRedondo({required this.icone, this.aoTocar});
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white.withValues(alpha: .07),
-        shape: const CircleBorder(side: BorderSide(color: Cor.borda)),
+        color: Cor.claro ? Cor.cartao : Colors.white.withValues(alpha: .07),
+        shape: CircleBorder(side: BorderSide(color: Cor.borda)),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: aoTocar,
@@ -222,12 +222,12 @@ class _Destaque extends StatelessWidget {
               aspectRatio: 16 / 10,
               child: Stack(fit: StackFit.expand, children: [
                 Capa(arquivo: a, raio: 0, icone: false),
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x00000000), Color(0x66000000), Color(0xEE07070D)],
+                      colors: [const Color(0x00000000), const Color(0x66000000), Cor.claro ? const Color(0xEE07261B) : const Color(0xEE07070D)],
                       stops: [0, .45, 1],
                     ),
                   ),
@@ -239,7 +239,7 @@ class _Destaque extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(color: Colors.black.withValues(alpha: .45), borderRadius: BorderRadius.circular(100)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Container(width: 7, height: 7, decoration: const BoxDecoration(color: Cor.ciano, shape: BoxShape.circle)),
+                      Container(width: 7, height: 7, decoration: BoxDecoration(color: Cor.ciano, shape: BoxShape.circle)),
                       const SizedBox(width: 6),
                       Text('CONTINUE DE ONDE PAROU', style: Txt.mini.copyWith(color: Colors.white, letterSpacing: 1)),
                     ]),
@@ -341,7 +341,7 @@ class _CartaoCurso extends StatelessWidget {
     final letras = _iniciais(p.nome);
     return Material(
       color: Cor.cartao,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: Cor.borda)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: Cor.borda)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(rota(TelaPasta(pastaId: p.id))),
@@ -434,7 +434,7 @@ class _Vazio extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(24, 60, 24, 0),
         child: Column(children: [
-          const Icon(Icons.video_library_outlined, size: 54, color: Cor.texto3),
+          Icon(Icons.video_library_outlined, size: 54, color: Cor.texto3),
           const SizedBox(height: 14),
           Text('Nenhum vídeo em "${raiz.nome}"', style: Txt.corpoForte, textAlign: TextAlign.center),
           const SizedBox(height: 6),
@@ -537,12 +537,12 @@ class _TelaBuscaState extends State<TelaBusca> {
               ? Center(child: Text('Nada encontrado para "$_q".', style: Txt.legenda))
               : ListView(padding: const EdgeInsets.fromLTRB(10, 8, 10, 24), children: [
                   if (pastas.isNotEmpty) ...[
-                    const Padding(padding: EdgeInsets.fromLTRB(10, 8, 10, 10), child: Text('Pastas', style: Txt.secao)),
+                    Padding(padding: EdgeInsets.fromLTRB(10, 8, 10, 10), child: Text('Pastas', style: Txt.secao)),
                     for (var i = 0; i < pastas.length; i++)
                       Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: ItemPasta(p: pastas[i], numero: i + 1)),
                   ],
                   if (aulas.isNotEmpty) ...[
-                    const Padding(padding: EdgeInsets.fromLTRB(10, 8, 10, 8), child: Text('Aulas', style: Txt.secao)),
+                    Padding(padding: EdgeInsets.fromLTRB(10, 8, 10, 8), child: Text('Aulas', style: Txt.secao)),
                     for (var i = 0; i < aulas.length; i++)
                       ItemAula(
                         a: aulas[i],

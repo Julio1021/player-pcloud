@@ -29,7 +29,7 @@ class _TelaPastaState extends State<TelaPasta> {
       builder: (context, _) {
         final p = PCloud.i.pasta(widget.pastaId);
         if (p == null) {
-          return Scaffold(appBar: AppBar(), body: const Center(child: Text('Esta pasta não existe mais.', style: Txt.corpo)));
+          return Scaffold(appBar: AppBar(), body: Center(child: Text('Esta pasta não existe mais.', style: Txt.corpo)));
         }
         final cores = Cor.capa(p.nome);
         final total = p.totalMidias;
@@ -92,12 +92,12 @@ class _TelaPastaState extends State<TelaPasta> {
                     top: 20,
                     child: Icon(Icons.play_circle_rounded, size: 220, color: Colors.white.withValues(alpha: .10)),
                   ),
-                  const DecoratedBox(
+                  DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x33000000), Color(0x0007070D), Cor.fundo],
+                        colors: [const Color(0x33000000), Cor.fundo.withValues(alpha: 0), Cor.fundo],
                         stops: [0, .45, 1],
                       ),
                     ),
@@ -112,9 +112,9 @@ class _TelaPastaState extends State<TelaPasta> {
                           Text(p.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: Txt.titulo),
                           const SizedBox(height: 8),
                           Wrap(spacing: 6, runSpacing: 6, children: [
-                            Selo('$total ${total == 1 ? 'aula' : 'aulas'}', icone: Icons.play_lesson_rounded, cor: Colors.white, fundo: Colors.black26),
-                            if (dur > Duration.zero) Selo(duracaoCurta(dur), icone: Icons.schedule_rounded, cor: Colors.white, fundo: Colors.black26),
-                            if (vistas > 0) Selo('$vistas vistas', icone: Icons.check_rounded, cor: Colors.white, fundo: Colors.black26),
+                            Selo('$total ${total == 1 ? 'aula' : 'aulas'}', icone: Icons.play_lesson_rounded, cor: Cor.texto, fundo: Cor.claro ? Colors.white.withValues(alpha: .75) : Colors.black26),
+                            if (dur > Duration.zero) Selo(duracaoCurta(dur), icone: Icons.schedule_rounded, cor: Cor.texto, fundo: Cor.claro ? Colors.white.withValues(alpha: .75) : Colors.black26),
+                            if (vistas > 0) Selo('$vistas vistas', icone: Icons.check_rounded, cor: Cor.texto, fundo: Cor.claro ? Colors.white.withValues(alpha: .75) : Colors.black26),
                           ]),
                         ]),
                       ),
@@ -173,14 +173,14 @@ class _TelaPastaState extends State<TelaPasta> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 10), child: Text('Materiais', style: Txt.secao)),
+                      Padding(padding: EdgeInsets.fromLTRB(4, 0, 4, 10), child: Text('Materiais', style: Txt.secao)),
                       for (final m in p.materiais) _LinhaMaterial(m: m),
                     ]),
                   ),
                 ),
               if (midias.isNotEmpty) ..._lista(context, midias, titulo: 'Aulas', fila: midias),
               if (total == 0 && p.materiais.isEmpty)
-                const SliverFillRemaining(
+                SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(child: Text('Nenhum vídeo nesta pasta.', style: Txt.legenda)),
                 ),
@@ -287,7 +287,7 @@ class ItemPasta extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 6),
-          const Icon(Icons.chevron_right_rounded, color: Cor.texto3),
+          Icon(Icons.chevron_right_rounded, color: Cor.texto3),
         ]),
       ),
     );
@@ -319,17 +319,14 @@ class _LinhaMaterial extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(child: Text(m.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: Txt.corpo)),
-            const Icon(Icons.open_in_new_rounded, color: Cor.texto3, size: 18),
+            Icon(Icons.open_in_new_rounded, color: Cor.texto3, size: 18),
           ]),
         ),
       );
 }
 
 /// Segurar numa aula: marcar como vista ou recomeçar.
-Future<void> opcoesAula(BuildContext context, Arquivo a) => showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) {
+Future<void> opcoesAula(BuildContext context, Arquivo a) => abrirPainel(context: context, builder: (ctx) {
         final vista = Progresso.i.vista(a.id);
         final m = Progresso.i.de(a.id);
         return Padding(
@@ -346,8 +343,8 @@ Future<void> opcoesAula(BuildContext context, Arquivo a) => showModalBottomSheet
             ),
             if (m != null && m.pos > 0 && !vista)
               ListTile(
-                leading: const Icon(Icons.replay_rounded, color: Cor.texto2),
-                title: const Text('Assistir do começo', style: Txt.corpoForte),
+                leading: Icon(Icons.replay_rounded, color: Cor.texto2),
+                title: Text('Assistir do começo', style: Txt.corpoForte),
                 onTap: () {
                   Navigator.of(ctx).pop();
                   final fila = PCloud.i.pasta(a.pasta)?.midias ?? [a];

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'pcloud.dart';
+import 'tema.dart';
 
 class Marca {
   final int id;
@@ -157,6 +158,7 @@ class Ajustes extends ChangeNotifier {
   bool janelaAoSair = true; // ao sair do app: janela flutuante (senão, continua só o áudio)
   bool lembrarVelocidade = true;
   int pulo = 10; // segundos do toque duplo
+  String tema = 'menta'; // 'menta' (claro, verde) ou 'aurora' (escuro, violeta)
 
   Future<void> carregar() async {
     final sp = await SharedPreferences.getInstance();
@@ -167,10 +169,13 @@ class Ajustes extends ChangeNotifier {
     janelaAoSair = sp.getBool('aj.pip') ?? janelaAoSair;
     lembrarVelocidade = sp.getBool('aj.lvel') ?? lembrarVelocidade;
     pulo = sp.getInt('aj.pulo') ?? pulo;
+    tema = sp.getString('aj.tema') ?? tema;
+    Cor.p = temas[tema] ?? paletaMenta;
   }
 
   Future<void> mudar(void Function(Ajustes a) f) async {
     f(this);
+    Cor.p = temas[tema] ?? paletaMenta;
     notifyListeners();
     final sp = await SharedPreferences.getInstance();
     await sp.setString('aj.qw', qualidadeWifi);
@@ -180,6 +185,7 @@ class Ajustes extends ChangeNotifier {
     await sp.setBool('aj.pip', janelaAoSair);
     await sp.setBool('aj.lvel', lembrarVelocidade);
     await sp.setInt('aj.pulo', pulo);
+    await sp.setString('aj.tema', tema);
   }
 }
 

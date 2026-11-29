@@ -34,7 +34,7 @@ class TelaAjustes extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Conta pCloud', style: Txt.legenda),
+                    Text('Conta pCloud', style: Txt.legenda),
                     Text(pc.email ?? 'Conectado', maxLines: 1, overflow: TextOverflow.ellipsis, style: Txt.corpoForte),
                     Text(pc.host == 'eapi.pcloud.com' ? 'Servidor da Europa' : 'Servidor dos EUA', style: Txt.legenda.copyWith(fontSize: 11.5)),
                   ]),
@@ -59,10 +59,16 @@ class TelaAjustes extends StatelessWidget {
                       if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
                     }
                   },
-                  child: const Text('Sair', style: TextStyle(color: Cor.erro)),
+                  child: Text('Sair', style: TextStyle(color: Cor.erro)),
                 ),
               ]),
             ),
+            const _Grupo('Aparência'),
+            Row(children: [
+              Expanded(child: _CartaoTema(id: 'menta', nome: 'Menta', sub: 'Claro · verde', atual: aj.tema)),
+              const SizedBox(width: 10),
+              Expanded(child: _CartaoTema(id: 'aurora', nome: 'Aurora', sub: 'Escuro · violeta', atual: aj.tema)),
+            ]),
             const _Grupo('Biblioteca'),
             _Linha(
               icone: Icons.folder_special_rounded,
@@ -93,7 +99,7 @@ class TelaAjustes extends StatelessWidget {
               icone: Icons.signal_cellular_alt_rounded,
               titulo: 'Nos dados móveis',
               valor: aj.qualidadeDados,
-              opcoes: const ['original', '720', '480', '360', '240'],
+              opcoes: const ['original', '720', '480', '360', '240', '144'],
               aoMudar: (v) => aj.mudar((a) => a.qualidadeDados = v),
               rotulo: nomeQualidade,
             ),
@@ -144,6 +150,69 @@ class TelaAjustes extends StatelessWidget {
   }
 }
 
+/// Escolha do tema, com uma miniatura das cores.
+class _CartaoTema extends StatelessWidget {
+  final String id, nome, sub, atual;
+  const _CartaoTema({required this.id, required this.nome, required this.sub, required this.atual});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = temas[id]!;
+    final sel = id == atual;
+    return GestureDetector(
+      onTap: () => Ajustes.i.mudar((a) => a.tema = id),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Cor.cartao,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: sel ? Cor.violeta : Cor.borda, width: sel ? 2 : 1),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // miniatura da tela
+          AspectRatio(
+            aspectRatio: 1.5,
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: p.fundo, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.borda)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(width: 46, height: 7, decoration: BoxDecoration(color: p.texto, borderRadius: BorderRadius.circular(4))),
+                const SizedBox(height: 6),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [p.p1, p.p2], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Center(child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18)),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(children: [
+                  Expanded(child: Container(height: 12, decoration: BoxDecoration(color: p.cartao, borderRadius: BorderRadius.circular(4), border: Border.all(color: p.borda)))),
+                  const SizedBox(width: 5),
+                  Expanded(child: Container(height: 12, decoration: BoxDecoration(color: p.cartao, borderRadius: BorderRadius.circular(4), border: Border.all(color: p.borda)))),
+                ]),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(nome, style: Txt.corpoForte),
+                Text(sub, style: Txt.legenda.copyWith(fontSize: 11.5)),
+              ]),
+            ),
+            Icon(sel ? Icons.check_circle_rounded : Icons.circle_outlined, color: sel ? Cor.violeta : Cor.texto3, size: 22),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
 String _quando(DateTime d) {
   final dif = DateTime.now().difference(d);
   if (dif.inMinutes < 1) return 'agora há pouco';
@@ -185,7 +254,7 @@ class _Linha extends StatelessWidget {
                 Text(sub, style: Txt.legenda),
               ]),
             ),
-            fim ?? const Icon(Icons.chevron_right_rounded, color: Cor.texto3),
+            fim ?? Icon(Icons.chevron_right_rounded, color: Cor.texto3),
           ]),
         ),
       );
@@ -219,10 +288,7 @@ class _Escolha extends StatelessWidget {
         icone: icone,
         titulo: titulo,
         sub: rotulo(valor),
-        aoTocar: () => showModalBottomSheet(
-          context: context,
-          useSafeArea: true,
-          builder: (c) => Padding(
+        aoTocar: () => abrirPainel(context: context, builder: (c) => Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text(titulo, style: Txt.tituloM)),
@@ -300,7 +366,7 @@ class _TelaEscolherPastaState extends State<TelaEscolherPasta> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: _caminho.length,
-              separatorBuilder: (_, __) => const Icon(Icons.chevron_right_rounded, color: Cor.texto3, size: 18),
+              separatorBuilder: (_, __) => Icon(Icons.chevron_right_rounded, color: Cor.texto3, size: 18),
               itemBuilder: (_, i) => Center(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(8),
@@ -349,7 +415,7 @@ class _TelaEscolherPastaState extends State<TelaEscolherPasta> {
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(child: Text(p.$2, style: Txt.corpoForte)),
-                                    const Icon(Icons.chevron_right_rounded, color: Cor.texto3),
+                                    Icon(Icons.chevron_right_rounded, color: Cor.texto3),
                                   ]),
                                 ),
                               );

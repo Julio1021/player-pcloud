@@ -575,7 +575,8 @@ Qualidade qualidade(int altura, double proporcao) {
     >= 720 => (2600, 128),
     >= 480 => (1200, 96),
     >= 360 => (700, 96),
-    _ => (380, 64),
+    >= 240 => (380, 64),
+    _ => (180, 48),
   };
   return Qualidade('${w}x$h', vb, ab);
 }

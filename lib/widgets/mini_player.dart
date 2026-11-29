@@ -44,9 +44,10 @@ class _Barra extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         child: Material(
-          color: Cor.cartao2,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0x1FFFFFFF))),
+          color: Cor.claro ? Cor.cartao : Cor.cartao2,
+          elevation: Cor.claro ? 8 : 0,
+          shadowColor: Cor.violeta.withValues(alpha: .25),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: Cor.borda)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => abrirPlayer(context),
@@ -82,7 +83,7 @@ class _Barra extends StatelessWidget {
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2))
                         : Icon(r.tocando ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 30, color: Cor.texto),
                   ),
-                  IconButton(onPressed: r.fechar, icon: const Icon(Icons.close_rounded, color: Cor.texto2)),
+                  IconButton(onPressed: r.fechar, icon: Icon(Icons.close_rounded, color: Cor.texto2)),
                 ]),
               ),
               BarraProgresso(valor: frac, altura: 3, fundo: Colors.transparent),

@@ -11,6 +11,7 @@ import 'package:aulas/telas/entrar.dart';
 import 'package:aulas/telas/inicio.dart';
 import 'package:aulas/telas/pasta.dart';
 import 'package:aulas/telas/player.dart';
+import 'package:aulas/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -117,5 +118,18 @@ void main() {
 
   testWidgets('10 ajustes', (t) async {
     await _print(t, const TelaAjustes(), '10-ajustes');
+  }, skip: !_ligado);
+
+  testWidgets('11 início escuro', (t) async {
+    Cor.p = paletaAurora;
+    await _print(t, const TelaInicio(), '11-inicio-aurora');
+    Cor.p = paletaMenta;
+  }, skip: !_ligado);
+
+  testWidgets('12 ajustes deitado (painel)', (t) async {
+    tocarExemplo();
+    await _print(t, const TelaPlayer(), '12-qualidade-deitado', tam: const Size(844, 390), depois: () async {
+      abrirQualidade(t.element(find.byType(TelaPlayer)), Reprodutor.i);
+    });
   }, skip: !_ligado);
 }

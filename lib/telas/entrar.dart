@@ -129,12 +129,12 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const _Logo(),
                   const SizedBox(height: 28),
-                  const Text('Suas videoaulas,\ndo seu jeito.', style: Txt.titulo),
+                  Text('Suas videoaulas,\ndo seu jeito.', style: Txt.titulo),
                   const SizedBox(height: 10),
                   Text('Assista ao que está no seu pCloud com a tela apagada, em qualquer velocidade e do ponto onde parou.',
                       style: Txt.corpo.copyWith(color: Cor.texto2)),
                   const SizedBox(height: 22),
-                  const Wrap(spacing: 8, runSpacing: 8, children: [
+                  Wrap(spacing: 8, runSpacing: 8, children: [
                     Selo('Toca em segundo plano', icone: Icons.headphones_rounded, cor: Cor.texto),
                     Selo('Troca de qualidade', icone: Icons.hd_rounded, cor: Cor.texto),
                     Selo('Continua de onde parou', icone: Icons.bookmark_rounded, cor: Cor.texto),
@@ -213,7 +213,7 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
                         height: 52,
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Cor.violeta),
+                            side: BorderSide(color: Cor.violeta),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                           ),
                           onPressed: _entrando ? null : _entrarSenha,
@@ -237,7 +237,7 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
                               cor: Cor.erro.withValues(alpha: .1),
                               padding: const EdgeInsets.all(14),
                               child: Row(children: [
-                                const Icon(Icons.error_outline_rounded, color: Cor.erro, size: 20),
+                                Icon(Icons.error_outline_rounded, color: Cor.erro, size: 20),
                                 const SizedBox(width: 10),
                                 Expanded(child: Text(_erro!, style: Txt.corpo.copyWith(fontSize: 13.5))),
                               ]),
@@ -269,7 +269,7 @@ class _Logo extends StatelessWidget {
           child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 36),
         ),
         const SizedBox(width: 14),
-        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Minhas Aulas', style: Txt.tituloM),
           Text('player para o pCloud', style: Txt.legenda),
         ]),

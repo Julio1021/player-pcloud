@@ -67,7 +67,9 @@ class _TelaPlayerState extends State<TelaPlayer> {
   Widget build(BuildContext context) {
     final deitado = MediaQuery.orientationOf(context) == Orientation.landscape;
     SystemChrome.setEnabledSystemUIMode(deitado ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
-    return ValueListenableBuilder<bool>(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: deitado || !Cor.claro ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.light.copyWith(systemNavigationBarIconBrightness: Brightness.dark),
+      child: ValueListenableBuilder<bool>(
       valueListenable: Nativo.naJanela,
       builder: (context, janela, _) {
         if (janela) {
@@ -96,6 +98,7 @@ class _TelaPlayerState extends State<TelaPlayer> {
           ),
         );
       },
+    ),
     );
   }
 }
@@ -917,7 +920,7 @@ class _Erro extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         alignment: Alignment.center,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wifi_off_rounded, color: Cor.erro, size: 34),
+          Icon(Icons.wifi_off_rounded, color: Cor.erro, size: 34),
           const SizedBox(height: 10),
           Text(r.erro ?? '', textAlign: TextAlign.center, style: Txt.corpo.copyWith(color: Colors.white)),
           const SizedBox(height: 14),
@@ -989,14 +992,14 @@ class _Detalhes extends StatelessWidget {
                 ),
                 if (materiais.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  const Text('Materiais da aula', style: Txt.secao),
+                  Text('Materiais da aula', style: Txt.secao),
                   const SizedBox(height: 10),
                   for (final m in materiais) _Material(m: m),
                 ],
                 if (r.fila.length > 1) ...[
                   const SizedBox(height: 22),
                   Row(children: [
-                    const Expanded(child: Text('Nesta pasta', style: Txt.secao)),
+                    Expanded(child: Text('Nesta pasta', style: Txt.secao)),
                     Text('${r.fila.where((x) => Progresso.i.vista(x.id)).length} de ${r.fila.length} vistas', style: Txt.legenda),
                   ]),
                   const SizedBox(height: 8),
@@ -1084,7 +1087,7 @@ class _Material extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(child: Text(m.titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: Txt.corpo)),
-            const Icon(Icons.open_in_new_rounded, color: Cor.texto3, size: 18),
+            Icon(Icons.open_in_new_rounded, color: Cor.texto3, size: 18),
           ]),
         ),
       );
@@ -1150,12 +1153,12 @@ class ItemAula extends StatelessWidget {
                     a.titulo,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Txt.corpoForte.copyWith(fontSize: 13.5, color: atual ? Colors.white : (vista ? Cor.texto2 : Cor.texto)),
+                    style: Txt.corpoForte.copyWith(fontSize: 13.5, color: vista && !atual ? Cor.texto2 : Cor.texto),
                   ),
                   const SizedBox(height: 5),
                   Row(children: [
                     if (vista) ...[
-                      const Icon(Icons.check_circle_rounded, size: 14, color: Cor.verde),
+                      Icon(Icons.check_circle_rounded, size: 14, color: Cor.verde),
                       const SizedBox(width: 4),
                       Text('Assistida', style: Txt.legenda.copyWith(color: Cor.verde, fontSize: 12)),
                     ] else if (atual)
@@ -1230,10 +1233,7 @@ class _EqualizadorState extends State<_Equalizador> with SingleTickerProviderSta
 
 // ═══════════════════════════ painéis ═══════════════════════════
 
-Future<void> abrirVelocidade(BuildContext context, Reprodutor r) => showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      builder: (_) => _PainelVelocidade(r: r),
+Future<void> abrirVelocidade(BuildContext context, Reprodutor r) => abrirPainel(context: context, builder: (_) => _PainelVelocidade(r: r),
     );
 
 class _PainelVelocidade extends StatefulWidget {
@@ -1257,7 +1257,7 @@ class _PainelVelocidadeState extends State<_PainelVelocidade> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Expanded(child: Text('Velocidade', style: Txt.tituloM)),
+            Expanded(child: Text('Velocidade', style: Txt.tituloM)),
             TextoDegrade('${_vel(v)}x', estilo: Txt.titulo.copyWith(fontSize: 30)),
           ]),
           const SizedBox(height: 4),
@@ -1272,8 +1272,8 @@ class _PainelVelocidadeState extends State<_PainelVelocidade> {
                 showCheckmark: false,
                 selectedColor: Cor.violeta,
                 backgroundColor: Cor.cartao,
-                labelStyle: Txt.corpoForte.copyWith(fontSize: 13.5),
-                side: const BorderSide(color: Cor.borda),
+                labelStyle: Txt.corpoForte.copyWith(fontSize: 13.5, color: (v - x).abs() < .01 ? Colors.white : Cor.texto),
+                side: BorderSide(color: Cor.borda),
                 shape: const StadiumBorder(),
               ),
           ]),
@@ -1282,7 +1282,7 @@ class _PainelVelocidadeState extends State<_PainelVelocidade> {
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: Cor.violeta,
               inactiveTrackColor: Cor.cartao2,
-              thumbColor: Colors.white,
+              thumbColor: Cor.claro ? Cor.violeta : Colors.white,
               overlayColor: Cor.violeta.withValues(alpha: .2),
               trackHeight: 5,
             ),
@@ -1303,11 +1303,7 @@ class _PainelVelocidadeState extends State<_PainelVelocidade> {
       );
 }
 
-Future<void> abrirQualidade(BuildContext context, Reprodutor r) => showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) => ListenableBuilder(
+Future<void> abrirQualidade(BuildContext context, Reprodutor r) => abrirPainel(context: context, builder: (ctx) => ListenableBuilder(
         listenable: r,
         builder: (ctx, _) {
           final a = r.atual;
@@ -1317,12 +1313,13 @@ Future<void> abrirQualidade(BuildContext context, Reprodutor r) => showModalBott
                 '720' => 'HD · boa imagem, uso moderado de dados',
                 '480' => 'Equilíbrio entre imagem e dados',
                 '360' => 'Economiza dados',
-                _ => 'Mínimo de dados (bom para ouvir)',
+                '240' => 'Pouco dado, imagem simples',
+                _ => 'Mínimo de dados · bom para só ouvir',
               };
           return Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('Qualidade', style: Txt.tituloM)),
+              Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('Qualidade', style: Txt.tituloM)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                 child: Text('Muda na hora e continua do mesmo ponto.', style: Txt.legenda),
@@ -1357,10 +1354,7 @@ Future<void> abrirQualidade(BuildContext context, Reprodutor r) => showModalBott
       ),
     );
 
-Future<void> abrirTimer(BuildContext context, Reprodutor r) => showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) {
+Future<void> abrirTimer(BuildContext context, Reprodutor r) => abrirPainel(context: context, builder: (ctx) {
         Widget op(String t, IconData i, VoidCallback f) => ListTile(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               leading: Icon(i, color: Cor.texto2),
@@ -1373,7 +1367,7 @@ Future<void> abrirTimer(BuildContext context, Reprodutor r) => showModalBottomSh
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('Timer para parar', style: Txt.tituloM)),
+            Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('Timer para parar', style: Txt.tituloM)),
             Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('Bom para ouvir a aula antes de dormir.', style: Txt.legenda)),
             for (final m in const [15, 30, 45, 60]) op('Em $m minutos', Icons.timer_outlined, () => r.dormir(Duration(minutes: m))),
             op('No fim desta aula', Icons.stop_circle_outlined, () => r.dormir(null, noFim: true)),
@@ -1383,10 +1377,7 @@ Future<void> abrirTimer(BuildContext context, Reprodutor r) => showModalBottomSh
       },
     );
 
-Future<void> abrirOpcoes(BuildContext context, Reprodutor r) => showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) {
+Future<void> abrirOpcoes(BuildContext context, Reprodutor r) => abrirPainel(context: context, builder: (ctx) {
         final a = r.atual;
         Widget op(String t, String? s, IconData i, VoidCallback f) => ListTile(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

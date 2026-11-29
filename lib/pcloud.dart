@@ -672,10 +672,17 @@ class PCloud extends ChangeNotifier {
   /// pega a de altura mais próxima, sem passar da pedida.
   Future<Link> linkVariante(Arquivo a, int altura) async {
     final r = await _chamar('getvideolinks', {'fileid': '${a.id}'});
-    final vs = [
+    bool audioOk(Map v) {
+      final ac = '${v['audiocodec'] ?? ''}'.toLowerCase();
+      return ac.isEmpty || ac.contains('aac') || ac.contains('mp3') || ac.contains('mp4a');
+    }
+
+    final todas = [
       for (final v in (r['variants'] as List? ?? const []))
         if ((v as Map)['isoriginal'] != true && v['hosts'] != null) v,
     ];
+    // prefere variantes com áudio compatível (AAC/MP3); senão, qualquer convertida
+    final vs = todas.where(audioOk).toList().isNotEmpty ? todas.where(audioOk).toList() : todas;
     if (vs.isEmpty) throw const PCloudErro(-4, 'o pCloud não tem versões convertidas deste vídeo');
     int alt(Map v) => (v['height'] as num? ?? 0).toInt();
     vs.sort((x, y) => alt(y).compareTo(alt(x)));

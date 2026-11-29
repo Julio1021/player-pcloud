@@ -164,9 +164,10 @@ class Reprodutor extends ChangeNotifier {
       if (q == 'auto') q = rede == 'mobile' ? '480' : 'original';
     }
     if (q != 'original' && a.altura > 0 && int.parse(q) >= a.altura) q = 'original';
-    // áudio incompatível no original (sai mudo): usa a versão convertida do pCloud (vem em AAC)
+    // áudio incompatível no original (sai mudo): usa a versão convertida do pCloud (vem em AAC).
+    // Mira em 480p: mais leve para o pCloud converter/entregar, evitando travamentos.
     if (q == 'original' && (a.audioIncompativel || Progresso.i.deveConverter(a.id))) {
-      q = a.altura >= 720 || a.altura == 0 ? '720' : (a.altura >= 480 ? '480' : '360');
+      q = a.altura > 0 && a.altura < 480 ? '360' : '480';
       if (a.audioIncompativel) aviso = 'Este vídeo tem um áudio que o Android não toca direto. Usando a versão convertida do pCloud, com som.';
     }
     return q;
@@ -209,9 +210,11 @@ class Reprodutor extends ChangeNotifier {
       ] else if (q == 'original')
         () => PCloud.i.linkOriginal(a),
       if (!a.doVk && q != 'original') ...[
+        // versão já convertida pelo pCloud (progressiva): mais fluida, sem engasgo
+        () => PCloud.i.linkVariante(a, int.parse(q)),
+        // HLS (conversão ao vivo): só se não houver a pronta
         () => PCloud.i.linkConvertido(a, int.parse(q)),
         () => PCloud.i.linkConvertido(a, int.parse(q), simples: true),
-        () => PCloud.i.linkVariante(a, int.parse(q)),
       ],
     ];
     final erros = <String>[];

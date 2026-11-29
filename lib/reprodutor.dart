@@ -157,9 +157,38 @@ class Reprodutor extends ChangeNotifier {
     return q;
   }
 
-  Future<Link> _link(String q) {
+  /// Abre a qualidade pedida já pronta para tocar. Para as convertidas tenta, em ordem:
+  /// HLS do pCloud, HLS sem limite de taxa e as versões prontas do pCloud (getvideolinks).
+  Future<VideoPlayerController> _preparar(String q) async {
     final a = atual!;
-    return q == 'original' ? PCloud.i.linkOriginal(a) : PCloud.i.linkConvertido(a, int.parse(q));
+    final tentativas = <Future<Link> Function()>[
+      if (q == 'original') () => PCloud.i.linkOriginal(a),
+      if (q != 'original') ...[
+        () => PCloud.i.linkConvertido(a, int.parse(q)),
+        () => PCloud.i.linkConvertido(a, int.parse(q), simples: true),
+        () => PCloud.i.linkVariante(a, int.parse(q)),
+      ],
+    ];
+    final erros = <String>[];
+    for (final t in tentativas) {
+      VideoPlayerController? c;
+      try {
+        final l = await t();
+        c = _criar(l);
+        await c.initialize().timeout(const Duration(seconds: 25));
+        return c;
+      } catch (e) {
+        await c?.dispose();
+        erros.add(_curto(e));
+      }
+    }
+    throw _Falha(erros.join(' / '));
+  }
+
+  static String _curto(Object e) {
+    var s = e is PCloudErro ? e.msg : (e is TimeoutException ? 'demorou demais' : '$e');
+    s = s.replaceAll(RegExp(r'^(PlatformException|Exception)\(?'), '').replaceAll('\n', ' ');
+    return s.length > 90 ? '${s.substring(0, 90)}…' : s;
   }
 
   VideoPlayerController _criar(Link l) => VideoPlayerController.networkUrl(
@@ -171,10 +200,7 @@ class Reprodutor extends ChangeNotifier {
   Future<void> _carregar(String q, Duration inicio, {required bool tocarDepois, required int geracao}) async {
     VideoPlayerController? c;
     try {
-      final l = await _link(q);
-      if (geracao != _geracao) return;
-      c = _criar(l);
-      await c.initialize();
+      c = await _preparar(q);
       if (geracao != _geracao) {
         await c.dispose();
         return;
@@ -201,7 +227,9 @@ class Reprodutor extends ChangeNotifier {
         return;
       }
       carregando = false;
-      erro = e is PCloudErro ? e.msg : 'Não consegui abrir esta aula. Verifique a internet e tente de novo.';
+      erro = e is PCloudErro
+          ? e.msg
+          : 'Não consegui abrir esta aula. Verifique a internet e tente de novo.${e is _Falha ? '\n(${e.detalhe})' : ''}';
       notifyListeners();
       _enviarEstado();
     }
@@ -241,9 +269,7 @@ class Reprodutor extends ChangeNotifier {
     notifyListeners();
     VideoPlayerController? c;
     try {
-      final l = await _link(q);
-      c = _criar(l);
-      await c.initialize();
+      c = await _preparar(q);
       if (g != _geracao) {
         await c.dispose();
         return;
@@ -262,11 +288,11 @@ class Reprodutor extends ChangeNotifier {
       notifyListeners();
       await velho?.dispose();
       _atualizarJanela();
-    } catch (_) {
+    } catch (e) {
       await c?.dispose();
       if (g != _geracao) return;
       trocandoQualidade = false;
-      aviso = 'Essa qualidade não está disponível agora.';
+      aviso = 'Não consegui abrir em ${nomeQualidade(q)}${e is _Falha && e.detalhe.isNotEmpty ? ': ${e.detalhe}' : '.'}';
       escolha = tocandoEm;
       notifyListeners();
     }
@@ -499,4 +525,11 @@ class Reprodutor extends ChangeNotifier {
     final a = atual;
     Nativo.janelaAuto(a != null && a.video && tocando && Ajustes.i.janelaAoSair, proporcao);
   }
+}
+
+class _Falha implements Exception {
+  final String detalhe;
+  _Falha(this.detalhe);
+  @override
+  String toString() => detalhe;
 }

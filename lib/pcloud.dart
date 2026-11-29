@@ -492,15 +492,31 @@ class PCloud extends ChangeNotifier {
   }
 
   /// Versão convertida pelo pCloud, em HLS (permite avançar e voltar sem baixar tudo).
-  Future<Link> linkConvertido(Arquivo a, int altura) async {
+  Future<Link> linkConvertido(Arquivo a, int altura, {bool simples = false}) async {
     final q = qualidade(altura, a.proporcao);
     final r = await _chamar('gethlslink', {
       'fileid': '${a.id}',
       'resolution': q.resolucao,
-      'vbitrate': '${q.vbitrate}',
-      'abitrate': '${q.abitrate}',
+      if (!simples) 'vbitrate': '${q.vbitrate}',
+      if (!simples) 'abitrate': '${q.abitrate}',
     });
     return Link(_montar(r), hls: true);
+  }
+
+  /// Versões já convertidas que o pCloud guarda (arquivo comum, não HLS):
+  /// pega a de altura mais próxima, sem passar da pedida.
+  Future<Link> linkVariante(Arquivo a, int altura) async {
+    final r = await _chamar('getvideolinks', {'fileid': '${a.id}'});
+    final vs = [
+      for (final v in (r['variants'] as List? ?? const []))
+        if ((v as Map)['isoriginal'] != true && v['hosts'] != null) v,
+    ];
+    if (vs.isEmpty) throw const PCloudErro(-4, 'o pCloud não tem versões convertidas deste vídeo');
+    int alt(Map v) => (v['height'] as num? ?? 0).toInt();
+    vs.sort((x, y) => alt(y).compareTo(alt(x)));
+    final ok = vs.where((v) => alt(v) <= altura + 8).toList();
+    final v = ok.isNotEmpty ? ok.first : vs.last;
+    return Link(_montar(v));
   }
 
   /// Link para abrir um material (PDF etc.) no navegador.

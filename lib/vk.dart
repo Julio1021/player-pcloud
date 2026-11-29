@@ -118,6 +118,7 @@ class Vk extends ChangeNotifier {
     nome = sp.getString('vk.nome');
     foto = sp.getString('vk.foto');
     modo = sp.getInt('vk.modo') ?? 0;
+    clientePreferido = sp.getInt('vk.cliente') ?? -1;
     _agente = sp.getString('vk.agente');
     semArquivos = sp.getBool('vk.semArquivos') ?? false;
     try {
@@ -183,11 +184,17 @@ class Vk extends ChangeNotifier {
   //
   // Alguns apps têm acesso direto aos arquivos de vídeo do VK. O login por senha
   // usa a identificação de um desses apps. Se um não for aceito, tenta o seguinte.
-  static const _clientesDiretos = [
-    ('2274003', 'hHbZxrka2uZ6jB1inYsH', 'VKAndroidApp/8.30-15500 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt; 2400x1080)'),
-    ('2685278', 'lxhD8OD7dMsqtXIm5IUY', 'KateMobileAndroid/109.1 lite-550 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt)'),
-    ('3140623', 'VeWdmVclDCtn6ihuP1nt', 'VKClient/1.0 (iPhone; iOS 16; Minhas Aulas)'),
+  static const clientesDiretos = [
+    ('VK para Android', '2274003', 'hHbZxrka2uZ6jB1inYsH', 'VKAndroidApp/8.30-15500 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt; 2400x1080)'),
+    ('Kate Mobile', '2685278', 'lxhD8OD7dMsqtXIm5IUY', 'KateMobileAndroid/109.1 lite-550 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt)'),
+    ('VK Messenger', '6146827', 'qVxWRF1CwHERuIrKBnqe', 'VKMessenger/1.0 (Android 13; Minhas Aulas)'),
+    ('VK para iPhone', '3140623', 'VeWdmVclDCtn6ihuP1nt', 'VKClient/1.0 (iPhone; iOS 16; Minhas Aulas)'),
+    ('VK para iPad', '3682744', 'mY6CDUswIVdJLCD3j15n', 'VKClient/1.0 (iPad; iOS 16; Minhas Aulas)'),
+    ('VK para Windows', '3697615', 'AlVXZFMUqyrnABp8ncuU', 'VKWindows/1.0 (Windows 10; Minhas Aulas)'),
   ];
+
+  /// App de conexão escolhido no login por senha (-1 = tentar todos, automático).
+  int clientePreferido = -1;
 
   // Estado enquanto o login por senha espera um código ou um captcha.
   String? _loginEmail, _loginSenha, _captchaSid;
@@ -212,7 +219,7 @@ class Vk extends ChangeNotifier {
 
   /// Chama o endereço de login direto do VK. Devolve o JSON ou avisa (código/captcha).
   Future<Map<String, dynamic>> _tokenDireto(int ci, {String? codigo, String? captcha, bool forcarSms = false}) async {
-    final (id, secret, ua) = _clientesDiretos[ci];
+    final (_, id, secret, ua) = clientesDiretos[ci];
     final q = {
       'grant_type': 'password',
       'client_id': id,
@@ -251,15 +258,18 @@ class Vk extends ChangeNotifier {
     _loginEmail = login.trim();
     _loginSenha = senha;
     VkErro? ultimo;
-    final inicio = jaNoMeio ? _loginCliente : 0;
-    for (var ci = inicio; ci < _clientesDiretos.length; ci++) {
+    // qual app usar: o escolhido, ou todos a partir do 0 (automático)
+    final escolhido = clientePreferido;
+    final fim = clientesDiretos.length;
+    var ci = jaNoMeio ? _loginCliente : (escolhido >= 0 ? escolhido : 0);
+    for (; ci < fim; ci++) {
       _loginCliente = ci;
       final m = await _tokenDireto(ci, codigo: codigo, captcha: captcha, forcarSms: forcarSms);
       final erro = m['error'];
       if (erro == null && m['access_token'] != null) {
         pedeCodigo = false;
         captchaImg = _captchaSid = null;
-        await _guardarTokenDireto('${m['access_token']}', (m['user_id'] as num?)?.toInt() ?? 0, _clientesDiretos[ci].$3);
+        await _guardarTokenDireto('${m['access_token']}', (m['user_id'] as num?)?.toInt() ?? 0, clientesDiretos[ci].$4);
         return;
       }
       final desc = '${m['error_description'] ?? erro}';
@@ -278,8 +288,9 @@ class Vk extends ChangeNotifier {
           notifyListeners();
           throw const VkErro(-21, 'captcha');
         case 'invalid_client':
-          // esse app não serve; tenta o próximo
-          ultimo = const VkErro(-22, 'cliente');
+          // esse app não serve; no automático tenta o próximo, se foi escolhido para.
+          ultimo = const VkErro(-23, 'Este app de conexão não foi aceito pelo VK. Tente outro em "App de conexão".');
+          if (escolhido >= 0) throw ultimo;
           continue;
         default:
           throw VkErro(-23, _erroLogin('$erro', desc));
@@ -296,6 +307,13 @@ class Vk extends ChangeNotifier {
     } on VkErro catch (e) {
       if (e.codigo != -20) rethrow; // -20 é o esperado (volta a pedir o código)
     }
+  }
+
+  Future<void> escolherCliente(int c) async {
+    clientePreferido = c;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setInt('vk.cliente', c);
+    notifyListeners();
   }
 
   void cancelarLoginSenha() {

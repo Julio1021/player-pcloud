@@ -421,6 +421,38 @@ class _TelaLoginSenhaVkState extends State<TelaLoginSenhaVk> {
     super.dispose();
   }
 
+  Future<void> _escolherApp() async {
+    final vk = Vk.i;
+    FocusScope.of(context).unfocus();
+    final esc = await abrirPainel<int>(
+      context: context,
+      builder: (c) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('App de conexão', style: Txt.tituloM)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Text('O app entra no VK usando a identificação de um destes. Se um não for aceito, escolha outro.', style: Txt.legenda),
+          ),
+          _opcaoApp(c, -1, 'Automático', 'Tenta um a um até funcionar', vk.clientePreferido),
+          for (var k = 0; k < Vk.clientesDiretos.length; k++)
+            _opcaoApp(c, k, Vk.clientesDiretos[k].$1, k == 0 ? 'Recomendado' : null, vk.clientePreferido),
+        ]),
+      ),
+    );
+    if (esc != null) await vk.escolherCliente(esc);
+  }
+
+  Widget _opcaoApp(BuildContext c, int valor, String nome, String? sub, int atual) => ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        selected: valor == atual,
+        selectedTileColor: Cor.violeta.withValues(alpha: .12),
+        leading: Icon(valor == atual ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: valor == atual ? Cor.violeta : Cor.texto3),
+        title: Text(nome, style: Txt.corpoForte),
+        subtitle: sub == null ? null : Text(sub, style: Txt.legenda),
+        onTap: () => Navigator.pop(c, valor),
+      );
+
   Future<void> _entrar({bool sms = false}) async {
     final vk = Vk.i;
     final l = _login.text.trim(), s = _senha.text;
@@ -559,7 +591,30 @@ class _TelaLoginSenhaVkState extends State<TelaLoginSenhaVk> {
                       child: TextButton(onPressed: _entrando ? null : () => _entrar(sms: true), child: const Text('Receber por SMS')),
                     ),
                 ],
-                const SizedBox(height: 16),
+                if (!vk.pedeCodigo && vk.captchaImg == null) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: _entrando ? null : _escolherApp,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.tune_rounded, size: 16, color: Cor.texto2),
+                            const SizedBox(width: 6),
+                            Text('App de conexão: ${vk.clientePreferido < 0 ? 'Automático' : Vk.clientesDiretos[vk.clientePreferido].$1}',
+                                style: Txt.legenda.copyWith(fontSize: 12.5)),
+                            Icon(Icons.expand_more_rounded, size: 16, color: Cor.texto2),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
                 BotaoDegrade(
                   texto: vk.pedeCodigo ? 'Confirmar código' : (vk.captchaImg != null ? 'Confirmar' : 'Entrar'),
                   icone: Icons.login_rounded,

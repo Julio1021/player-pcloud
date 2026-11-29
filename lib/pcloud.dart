@@ -288,7 +288,8 @@ class PCloud extends ChangeNotifier {
     }
     final Map<String, dynamic> m;
     try {
-      final r = await _web.post(Uri.https(h, '/$metodo'), body: q).timeout(const Duration(seconds: 45));
+      // GET com os parâmetros na URL: é o formato que o pCloud aceita para a chave do login pelo site
+      final r = await _web.get(Uri.https(h, '/$metodo', q)).timeout(const Duration(seconds: 45));
       m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     } on TimeoutException {
       throw const PCloudErro(-1, 'O pCloud demorou para responder. Tente de novo.');

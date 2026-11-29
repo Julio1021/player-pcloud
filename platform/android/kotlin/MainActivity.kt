@@ -172,6 +172,9 @@ class MainActivity : AudioServiceActivity() {
                         }
                         result.success(null)
                     }
+                    "webCookies" -> {
+                        result.success(android.webkit.CookieManager.getInstance().getCookie(call.arguments as String))
+                    }
                     else -> result.notImplemented()
                 }
             } catch (e: Throwable) {

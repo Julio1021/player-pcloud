@@ -7,6 +7,7 @@ import '../nativo.dart';
 import '../pcloud.dart';
 import '../tema.dart';
 import '../widgets/comum.dart';
+import 'login_site.dart';
 
 class TelaEntrar extends StatefulWidget {
   const TelaEntrar({super.key});
@@ -170,16 +171,25 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
                     )
                   else
                     BotaoDegrade(
-                      texto: 'Entrar pelo site do pCloud',
+                      texto: 'Entrar no pCloud',
                       icone: Icons.cloud_rounded,
                       carregando: _entrando && !_comSenha,
-                      aoTocar: _entrando ? null : _peloSite,
+                      aoTocar: _entrando
+                          ? null
+                          : () => Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const TelaLoginSite())),
                     ),
                   const SizedBox(height: 6),
                   Center(
-                    child: Text('Recomendado · funciona com verificação em duas etapas', style: Txt.legenda.copyWith(fontSize: 11.5, color: Cor.texto3)),
+                    child: Text('Recomendado · aceita verificação em duas etapas e libera a troca de qualidade',
+                        textAlign: TextAlign.center, style: Txt.legenda.copyWith(fontSize: 11.5, color: Cor.texto3)),
                   ),
-                  const SizedBox(height: 20),
+                  Center(
+                    child: TextButton(
+                      onPressed: _entrando ? null : _peloSite,
+                      child: Text('Entrar pelo navegador (sem troca de qualidade)', style: Txt.legenda.copyWith(color: Cor.violeta)),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   AnimatedCrossFade(
                     duration: const Duration(milliseconds: 260),
                     crossFadeState: _comSenha ? CrossFadeState.showSecond : CrossFadeState.showFirst,

@@ -366,6 +366,27 @@ class PCloud extends ChangeNotifier {
     await _guardarLogin(valido ?? h, t, 'access_token', mail);
   }
 
+  /// Usa a chave de sessão do site do pCloud (login feito na janela do site, dentro do app).
+  Future<void> entrarComChaveDoSite(String chaveSite, {String? host}) async {
+    final hosts = [
+      if (host != null && host.endsWith('pcloud.com') && host.contains('api')) host,
+      'api.pcloud.com',
+      'eapi.pcloud.com',
+    ];
+    PCloudErro? ultimo;
+    for (final h in hosts.toSet()) {
+      try {
+        final r = await _chamar('userinfo', {'auth': chaveSite}, noHost: h, semChave: true);
+        await _guardarLogin(h, chaveSite, 'auth', r['email'] as String?);
+        return;
+      } on PCloudErro catch (e) {
+        ultimo = e;
+        if (e.codigo == -1) rethrow;
+      }
+    }
+    throw ultimo ?? const PCloudErro(-7, 'Não consegui usar o login do site.');
+  }
+
   /// Entra com e-mail e senha. Tenta EUA e Europa e, em cada um, o login por "digest"
   /// (a senha não trafega) e, se o pCloud não aceitar, a senha direta (por conexão segura).
   Future<void> entrarSenha(String mail, String senha) async {

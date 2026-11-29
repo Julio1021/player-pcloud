@@ -49,4 +49,7 @@ class Nativo {
   static Future<void> definirVolume(double v) => _f('setVolume', v);
 
   static Future<void> telaLigada(bool v) => _f('keepScreenOn', v);
+
+  /// Cookies que o navegador interno guardou para um endereço (inclusive os protegidos).
+  static Future<String?> cookies(String url) => _f<String>('webCookies', url);
 }

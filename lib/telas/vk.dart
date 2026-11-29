@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../nativo.dart';
 import '../pcloud.dart';
@@ -637,6 +638,18 @@ class _TelaLoginSenhaVkState extends State<TelaLoginSenhaVk> {
                   ),
                 ],
                 const SizedBox(height: 16),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _entrando
+                        ? null
+                        : () async {
+                            final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const TelaLoginVk()));
+                            if (ok == true && context.mounted) Navigator.of(context).pop(true);
+                          },
+                    icon: const Icon(Icons.public_rounded, size: 18),
+                    label: const Text('Entrar pela página do VK'),
+                  ),
+                ),
                 Text(
                   'A senha não fica guardada: o VK devolve ao app uma chave de acesso que fica só neste celular.',
                   textAlign: TextAlign.center,
@@ -649,6 +662,116 @@ class _TelaLoginSenhaVkState extends State<TelaLoginSenhaVk> {
       ),
     );
   }
+}
+
+/// Login pela página oficial do VK (webview). Útil com verificação em duas etapas
+/// e quando o login por senha está bloqueado. "VK para Android" não funciona aqui.
+class TelaLoginVk extends StatefulWidget {
+  const TelaLoginVk({super.key});
+  @override
+  State<TelaLoginVk> createState() => _TelaLoginVkState();
+}
+
+class _TelaLoginVkState extends State<TelaLoginVk> {
+  late WebViewController _web;
+  bool _carregando = true, _terminando = false;
+  String? _erro;
+  int _ci = 1; // Kate Mobile (abre a página); VK para Android é recusado aqui
+
+  @override
+  void initState() {
+    super.initState();
+    _montar();
+  }
+
+  void _montar() {
+    _terminando = false;
+    _carregando = true;
+    _web = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.white)
+      ..setNavigationDelegate(NavigationDelegate(
+        onPageStarted: (u) => _conferir(u),
+        onPageFinished: (u) {
+          _conferir(u);
+          if (mounted) setState(() => _carregando = false);
+        },
+        onUrlChange: (c) => _conferir(c.url),
+        onNavigationRequest: (r) {
+          if (r.url.startsWith(Vk.retorno)) {
+            _conferir(r.url);
+            return NavigationDecision.prevent;
+          }
+          return NavigationDecision.navigate;
+        },
+      ))
+      ..loadRequest(Vk.i.urlLogin(ci: _ci));
+  }
+
+  Future<void> _conferir(String? url) async {
+    if (url == null || !url.startsWith(Vk.retorno) || _terminando) return;
+    if (!url.contains('access_token=') && !url.contains('error=')) return;
+    _terminando = true;
+    setState(() => _carregando = true);
+    try {
+      await Vk.i.definirAgentePorCliente(_ci);
+      await Vk.i.entrarRetorno(url);
+      if (mounted) Navigator.of(context).pop(true);
+    } on VkErro catch (e) {
+      _terminando = false;
+      if (mounted) setState(() {
+            _erro = e.msg;
+            _carregando = false;
+          });
+    }
+  }
+
+  Future<void> _trocarApp() async {
+    final esc = await abrirPainel<int>(
+      context: context,
+      builder: (c) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('Entrar como qual app?', style: Txt.tituloM)),
+          for (var k = 0; k < Vk.clientesDiretos.length; k++)
+            _itemCliente(c, k, Vk.clientesDiretos[k].$1, k == 0 ? 'Não funciona pela página' : (k == 1 ? 'Recomendado' : null), _ci),
+        ]),
+      ),
+    );
+    if (esc != null && esc != _ci && mounted) {
+      setState(() => _ci = esc);
+      _montar();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Cor.fundo,
+          title: const Text('Entrar pela página'),
+          actions: [
+            TextButton.icon(
+              onPressed: _trocarApp,
+              icon: Icon(Icons.tune_rounded, size: 16, color: Cor.texto2),
+              label: Text(Vk.clientesDiretos[_ci].$1, style: Txt.legenda.copyWith(fontSize: 12.5)),
+            ),
+          ],
+          bottom: _carregando ? const PreferredSize(preferredSize: Size.fromHeight(3), child: LinearProgressIndicator(minHeight: 3)) : null,
+        ),
+        body: Column(children: [
+          Container(
+            width: double.infinity,
+            color: Cor.fundo,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+              _erro ?? 'Entre no VK e toque em "Permitir". Se a página recusar o app, troque no canto superior direito.',
+              style: Txt.legenda.copyWith(color: _erro == null ? Cor.texto2 : Cor.erro),
+            ),
+          ),
+          Expanded(child: WebViewWidget(controller: _web)),
+        ]),
+      );
 }
 
 

@@ -137,6 +137,47 @@ class Vk extends ChangeNotifier {
     await sp.setString('vk.comunidades', jsonEncode([for (final c in comunidades) c.json]));
   }
 
+  // ───────────────── login pela página oficial do VK (webview) ─────────────────
+  static const retorno = 'https://oauth.vk.com/blank.html';
+
+  /// Página oficial de login do VK, com a identificação do app [ci].
+  /// Obs.: "VK para Android" (0) é recusado aqui pelo VK; use Kate Mobile e afins.
+  Uri urlLogin({int ci = 1}) => Uri.https('oauth.vk.com', '/authorize', {
+        'client_id': clientesDiretos[ci].$2,
+        'scope': 'video,groups,offline,friends',
+        'redirect_uri': retorno,
+        'display': 'mobile',
+        'response_type': 'token',
+        'revoke': '1',
+        'v': _versao,
+      });
+
+  /// Guarda qual app foi usado no login pela página (para as chamadas à API).
+  Future<void> definirAgentePorCliente(int ci) async {
+    _agente = clientesDiretos[ci].$4;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('vk.agente', _agente!);
+  }
+
+  /// Lê o retorno ".../blank.html#access_token=...&user_id=...".
+  Future<void> entrarRetorno(String url) async {
+    final i = url.indexOf('#');
+    final p = Uri.splitQueryString(i >= 0 ? url.substring(i + 1) : (Uri.tryParse(url)?.query ?? ''));
+    if (p['error'] != null) throw VkErro(-3, 'O VK recusou o acesso (${p['error_description'] ?? p['error']}).');
+    final t = p['access_token'];
+    if (t == null || t.isEmpty) throw const VkErro(-3, 'O VK não devolveu o acesso. Tente de novo.');
+    token = t;
+    usuario = int.tryParse(p['user_id'] ?? '') ?? 0;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('vk.token', t);
+    await sp.setInt('vk.usuario', usuario);
+    semArquivos = false;
+    await sp.setBool('vk.semArquivos', false);
+    notifyListeners();
+    await atualizar();
+    await _testarArquivos();
+  }
+
   // ───────────────── login com e-mail/telefone e senha ─────────────────
   //
   // Alguns apps têm acesso direto aos arquivos de vídeo do VK. O login por senha

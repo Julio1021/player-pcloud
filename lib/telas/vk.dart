@@ -55,7 +55,7 @@ class PainelVk extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                       child: _Aviso(
-                        texto: 'O VK não está liberando os vídeos para este modo de conexão (${vk.modoAtual.nome}). Toque para conectar de outro jeito.',
+                        texto: 'O VK não está liberando os vídeos para este app de conexão (${vk.nomeClienteAtual}). Toque para conectar de outro jeito.',
                         icone: Icons.sync_problem_rounded,
                         cor: Cor.ambar,
                         aoTocar: () => trocarModoVk(context),
@@ -372,29 +372,31 @@ Future<void> trocarModoVk(BuildContext context) async {
     builder: (c) => Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('Modo de conexão', style: Txt.tituloM)),
+        Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 4), child: Text('App de conexão', style: Txt.tituloM)),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          child: Text('Se os vídeos não abrirem, conecte usando outro modo. Você entra no VK de novo.', style: Txt.legenda),
+          child: Text('Se os vídeos não abrirem, conecte usando outro app. Você entra no VK de novo.', style: Txt.legenda),
         ),
-        for (var k = 0; k < modosVk.length; k++)
-          ListTile(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            selected: k == vk.modo,
-            selectedTileColor: Cor.violeta.withValues(alpha: .12),
-            leading: Icon(k == vk.modo ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                color: k == vk.modo ? Cor.violeta : Cor.texto3),
-            title: Text(modosVk[k].nome, style: Txt.corpoForte),
-            subtitle: Text(k == 0 ? 'Padrão' : 'Alternativo', style: Txt.legenda),
-            onTap: () => Navigator.pop(c, k),
-          ),
+        _itemCliente(c, -1, 'Automático', 'Tenta um a um', vk.clientePreferido),
+        for (var k = 0; k < Vk.clientesDiretos.length; k++)
+          _itemCliente(c, k, Vk.clientesDiretos[k].$1, k == 0 ? 'Recomendado' : null, vk.clientePreferido),
       ]),
     ),
   );
   if (escolha == null || !context.mounted) return;
-  await vk.mudarModo(escolha);
+  await vk.escolherCliente(escolha);
   if (context.mounted) await conectarVk(context);
 }
+
+Widget _itemCliente(BuildContext c, int valor, String nome, String? sub, int atual) => ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      selected: valor == atual,
+      selectedTileColor: Cor.violeta.withValues(alpha: .12),
+      leading: Icon(valor == atual ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: valor == atual ? Cor.violeta : Cor.texto3),
+      title: Text(nome, style: Txt.corpoForte),
+      subtitle: sub == null ? null : Text(sub, style: Txt.legenda),
+      onTap: () => Navigator.pop(c, valor),
+    );
 
 /// Login com e-mail/telefone e senha (abre o campo de código ou captcha quando o VK pede).
 class TelaLoginSenhaVk extends StatefulWidget {
@@ -667,13 +669,21 @@ class TelaLoginVk extends StatefulWidget {
 }
 
 class _TelaLoginVkState extends State<TelaLoginVk> {
-  late final WebViewController _web;
+  late WebViewController _web;
   bool _carregando = true, _terminando = false;
   String? _erro;
+  // app cujo cadastro é usado na página oficial (default: o escolhido, senão VK Android)
+  late int _ci = Vk.i.clientePreferido < 0 ? 0 : Vk.i.clientePreferido;
 
   @override
   void initState() {
     super.initState();
+    _montar();
+  }
+
+  void _montar() {
+    _terminando = false;
+    _carregando = true;
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.white)
@@ -692,7 +702,7 @@ class _TelaLoginVkState extends State<TelaLoginVk> {
           return NavigationDecision.navigate;
         },
       ))
-      ..loadRequest(Vk.i.urlLogin());
+      ..loadRequest(Vk.i.urlLogin(ci: _ci));
   }
 
   Future<void> _conferir(String? url) async {
@@ -701,6 +711,7 @@ class _TelaLoginVkState extends State<TelaLoginVk> {
     _terminando = true;
     setState(() => _carregando = true);
     try {
+      await Vk.i.definirAgentePorCliente(_ci);
       await Vk.i.entrarRetorno(url);
       if (mounted) Navigator.of(context).pop(true);
     } on VkErro catch (e) {
@@ -714,12 +725,37 @@ class _TelaLoginVkState extends State<TelaLoginVk> {
     }
   }
 
+  Future<void> _trocarApp() async {
+    final esc = await abrirPainel<int>(
+      context: context,
+      builder: (c) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('Entrar como qual app?', style: Txt.tituloM)),
+          for (var k = 0; k < Vk.clientesDiretos.length; k++)
+            _itemCliente(c, k, Vk.clientesDiretos[k].$1, k == 0 ? 'Recomendado' : null, _ci),
+        ]),
+      ),
+    );
+    if (esc != null && esc != _ci && mounted) {
+      setState(() => _ci = esc);
+      _montar();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
           backgroundColor: Cor.fundo,
           title: const Text('Conectar o VK'),
+          actions: [
+            TextButton.icon(
+              onPressed: _trocarApp,
+              icon: Icon(Icons.tune_rounded, size: 16, color: Cor.texto2),
+              label: Text(Vk.clientesDiretos[_ci].$1, style: Txt.legenda.copyWith(fontSize: 12.5)),
+            ),
+          ],
           bottom: _carregando ? const PreferredSize(preferredSize: Size.fromHeight(3), child: LinearProgressIndicator(minHeight: 3)) : null,
         ),
         body: Column(children: [
@@ -728,7 +764,7 @@ class _TelaLoginVkState extends State<TelaLoginVk> {
             color: Cor.fundo,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Text(
-              _erro ?? 'Entre na sua conta do VK e toque em "Permitir". Depois o app continua sozinho.',
+              _erro ?? 'Entre na sua conta do VK e toque em "Permitir". Se a página recusar o app, troque no canto superior direito.',
               style: Txt.legenda.copyWith(color: _erro == null ? Cor.texto2 : Cor.erro),
             ),
           ),

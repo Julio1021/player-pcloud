@@ -24,16 +24,6 @@ class VkErro implements Exception {
   String toString() => msg;
 }
 
-/// Modos de conexão (apps com acesso aos arquivos de vídeo).
-class ModoVk {
-  final String id, nome, agente;
-  const ModoVk(this.id, this.nome, this.agente);
-}
-
-const modosVk = [
-  ModoVk('2685278', 'Kate Mobile', 'KateMobileAndroid/109.1 lite-550 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt)'),
-  ModoVk('6121396', 'VK Admin', 'VKAndroidApp/8.30-15500 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt; 2400x1080)'),
-];
 
 class AlbumVk {
   final int dono; // negativo = comunidade
@@ -90,7 +80,6 @@ class Vk extends ChangeNotifier {
   String? token;
   int usuario = 0;
   String? nome, foto;
-  int modo = 0;
 
   bool carregado = false, atualizando = false;
   String? erro;
@@ -102,11 +91,20 @@ class Vk extends ChangeNotifier {
   List<ComunidadeVk> comunidades = [];
 
   bool get conectado => token != null;
-  ModoVk get modoAtual => modosVk[modo.clamp(0, modosVk.length - 1)];
 
   /// Identificação usada nas chamadas à API (a do app pelo qual entramos).
   String? _agente;
-  String get agente => _agente ?? modoAtual.agente;
+  String get agente => _agente ?? clientesDiretos[clientePreferido < 0 ? 0 : clientePreferido].$4;
+
+  /// Nome do app de conexão em uso (pela identificação guardada, senão o escolhido).
+  String get nomeClienteAtual {
+    if (_agente != null) {
+      for (final c in clientesDiretos) {
+        if (c.$4 == _agente) return c.$1;
+      }
+    }
+    return clientePreferido < 0 ? 'Automático' : clientesDiretos[clientePreferido].$1;
+  }
 
   // ─────────────────────────── guardar ───────────────────────────
 
@@ -117,7 +115,6 @@ class Vk extends ChangeNotifier {
     usuario = sp.getInt('vk.usuario') ?? 0;
     nome = sp.getString('vk.nome');
     foto = sp.getString('vk.foto');
-    modo = sp.getInt('vk.modo') ?? 0;
     clientePreferido = sp.getInt('vk.cliente') ?? -1;
     _agente = sp.getString('vk.agente');
     semArquivos = sp.getBool('vk.semArquivos') ?? false;
@@ -144,15 +141,26 @@ class Vk extends ChangeNotifier {
 
   static const retorno = 'https://oauth.vk.com/blank.html';
 
-  Uri urlLogin() => Uri.https('oauth.vk.com', '/authorize', {
-        'client_id': modoAtual.id,
-        'scope': 'video,groups,offline,friends',
-        'redirect_uri': retorno,
-        'display': 'mobile',
-        'response_type': 'token',
-        'revoke': '1',
-        'v': _versao,
-      });
+  /// Página oficial de login do VK, usando a identificação do app escolhido ([ci]).
+  Uri urlLogin({int? ci}) {
+    final k = ci ?? (clientePreferido < 0 ? 0 : clientePreferido);
+    return Uri.https('oauth.vk.com', '/authorize', {
+      'client_id': clientesDiretos[k].$2,
+      'scope': 'video,groups,offline,friends',
+      'redirect_uri': retorno,
+      'display': 'mobile',
+      'response_type': 'token',
+      'revoke': '1',
+      'v': _versao,
+    });
+  }
+
+  /// A identificação usada ao entrar pela página (para as chamadas à API depois).
+  Future<void> definirAgentePorCliente(int ci) async {
+    _agente = clientesDiretos[ci].$4;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('vk.agente', _agente!);
+  }
 
   /// Lê o endereço de retorno do login: ".../blank.html#access_token=...&user_id=...".
   Future<void> entrarRetorno(String url) async {
@@ -173,12 +181,6 @@ class Vk extends ChangeNotifier {
     await _testarArquivos();
   }
 
-  Future<void> mudarModo(int m) async {
-    modo = m;
-    final sp = await SharedPreferences.getInstance();
-    await sp.setInt('vk.modo', m);
-    notifyListeners();
-  }
 
   // ───────────────── login com e-mail/telefone e senha ─────────────────
   //

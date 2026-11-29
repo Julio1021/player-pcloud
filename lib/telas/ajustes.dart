@@ -95,7 +95,7 @@ class TelaAjustes extends StatelessWidget {
               _Linha(
                 icone: Icons.smart_display_rounded,
                 titulo: Vk.i.nome ?? 'Conta do VK',
-                sub: 'Conectado · modo ${Vk.i.modoAtual.nome}',
+                sub: 'Conectado · app ${Vk.i.nomeClienteAtual}',
                 aoTocar: () => trocarModoVk(context),
               ),
               _Linha(

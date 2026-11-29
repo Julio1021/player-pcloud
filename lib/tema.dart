@@ -198,6 +198,7 @@ ThemeData temaApp() {
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: Cor.violeta),
     dividerColor: Cor.borda,
+    dividerTheme: DividerThemeData(color: Cor.borda, thickness: 1, space: 1),
   );
 }
 

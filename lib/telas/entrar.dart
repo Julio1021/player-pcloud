@@ -17,6 +17,8 @@ class TelaEntrar extends StatefulWidget {
 class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
   final _email = TextEditingController();
   final _senha = TextEditingController();
+  final _codigo = TextEditingController();
+  bool _pedeCodigo = false;
   bool _verSenha = false, _entrando = false, _comSenha = false;
   bool _esperandoSite = false;
   String? _erro;
@@ -34,6 +36,7 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
     _espera?.cancel();
     _email.dispose();
     _senha.dispose();
+    _codigo.dispose();
     super.dispose();
   }
 
@@ -104,9 +107,18 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
       _erro = null;
     });
     try {
-      await PCloud.i.entrarSenha(e, s);
+      if (_pedeCodigo) {
+        await PCloud.i.entrarCodigo(_codigo.text);
+      } else {
+        await PCloud.i.entrarSenha(e, s);
+      }
     } on PCloudErro catch (x) {
-      if (mounted) setState(() => _erro = x.msg);
+      if (mounted) {
+        setState(() {
+          _erro = x.msg;
+          if (x.codigo == 2297) _pedeCodigo = true;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _erro = 'Não consegui entrar. Verifique a internet.');
     } finally {
@@ -207,6 +219,17 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
                           ),
                         ),
                       ),
+                      if (_pedeCodigo) ...[
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _codigo,
+                          autofocus: true,
+                          keyboardType: TextInputType.number,
+                          autofillHints: const [AutofillHints.oneTimeCode],
+                          onSubmitted: (_) => _entrarSenha(),
+                          decoration: const InputDecoration(labelText: 'Código de verificação', prefixIcon: Icon(Icons.verified_user_outlined)),
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       SizedBox(
                         width: double.infinity,
@@ -219,7 +242,7 @@ class _TelaEntrarState extends State<TelaEntrar> with WidgetsBindingObserver {
                           onPressed: _entrando ? null : _entrarSenha,
                           child: _entrando
                               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2))
-                              : Text('Entrar', style: Txt.corpoForte.copyWith(color: Cor.texto)),
+                              : Text(_pedeCodigo ? 'Confirmar código' : 'Entrar', style: Txt.corpoForte.copyWith(color: Cor.texto)),
                         ),
                       ),
                       const SizedBox(height: 8),

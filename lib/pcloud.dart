@@ -279,7 +279,8 @@ class PCloud extends ChangeNotifier {
 
   final _web = http.Client();
 
-  Future<Map<String, dynamic>> _chamar(String metodo, Map<String, String> p, {String? noHost, bool semChave = false}) async {
+  Future<Map<String, dynamic>> _chamar(String metodo, Map<String, String> p,
+      {String? noHost, bool semChave = false, bool post = false, bool deslogar = false}) async {
     final h = noHost ?? host ?? 'api.pcloud.com';
     final q = {...p};
     if (!semChave) {
@@ -288,8 +289,9 @@ class PCloud extends ChangeNotifier {
     }
     final Map<String, dynamic> m;
     try {
-      // GET com os parâmetros na URL: é o formato que o pCloud aceita para a chave do login pelo site
-      final r = await _web.get(Uri.https(h, '/$metodo', q)).timeout(const Duration(seconds: 45));
+      final r = post
+          ? await _web.post(Uri.https(h, '/$metodo'), body: q).timeout(const Duration(seconds: 45))
+          : await _web.get(Uri.https(h, '/$metodo', q)).timeout(const Duration(seconds: 45));
       m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     } on TimeoutException {
       throw const PCloudErro(-1, 'O pCloud demorou para responder. Tente de novo.');
@@ -302,24 +304,32 @@ class PCloud extends ChangeNotifier {
     }
     final res = (m['result'] as num? ?? 0).toInt();
     if (res != 0) {
-      if (!semChave && (res == 1000 || res == 2000 || res == 2094 || res == 2095)) {
+      // só a lista das pastas decide que a chave não vale mais (falha em vídeo convertido não desconecta)
+      if (deslogar && !semChave && (res == 1000 || res == 2094 || res == 2095)) {
         await sair(manterArvore: true);
       }
+      ultimaResposta = m;
       throw PCloudErro(res, traduzir(res, '${m['error'] ?? 'Erro do pCloud'}'));
     }
     return m;
   }
 
-  static String traduzir(int c, String original) => switch (c) {
-        1000 || 2094 || 2095 => 'Sua conexão com o pCloud expirou. Entre de novo.',
+  /// Última resposta de erro do pCloud (para o login em duas etapas).
+  Map<String, dynamic>? ultimaResposta;
+
+  static String traduzir(int c, String original) => '${_texto(c, original)} [código $c]';
+
+  static String _texto(int c, String original) => switch (c) {
+        1000 => 'O pCloud pediu login ("$original")',
+        2094 || 2095 => 'A conexão com o pCloud não vale mais. Entre de novo.',
         2000 => 'E-mail ou senha incorretos.',
-        2297 || 2064 => 'Sua conta usa verificação em duas etapas. Use "Entrar pelo site do pCloud".',
+        2297 || 2064 => 'Digite o código da verificação em duas etapas.',
         2003 => 'Sem permissão para abrir este arquivo.',
         2005 || 2009 => 'Esse arquivo ou pasta não existe mais no pCloud.',
         2044 => 'Esse arquivo não é um vídeo.',
         4000 => 'Muitas tentativas de entrar. Espere alguns minutos e tente de novo.',
         5002 => 'O pCloud está instável agora. Tente de novo em instantes.',
-        _ => '$original (código $c)',
+        _ => original,
       };
 
   // ─────────────────────────── login ───────────────────────────
@@ -354,39 +364,75 @@ class PCloud extends ChangeNotifier {
     await _guardarLogin(valido ?? h, t, 'access_token', mail);
   }
 
-  /// Entra com e-mail e senha (tenta EUA e Europa).
+  /// Entra com e-mail e senha. Tenta EUA e Europa e, em cada um, o login por "digest"
+  /// (a senha não trafega) e, se o pCloud não aceitar, a senha direta (por conexão segura).
   Future<void> entrarSenha(String mail, String senha) async {
     final usuario = mail.trim().toLowerCase();
-    PCloudErro? pior;
+    final erros = <String>[];
+    PCloudErro? util;
+    const extras = {
+      'getauth': '1',
+      'authexpire': '31536000',
+      'authinactiveexpire': '15552000',
+      'device': 'Minhas Aulas (Android)',
+    };
     for (final h in const ['api.pcloud.com', 'eapi.pcloud.com']) {
-      try {
-        final d = await _chamar('getdigest', const {}, noHost: h, semChave: true);
-        final digest = '${d['digest']}';
-        final hu = sha1.convert(utf8.encode(usuario)).toString();
-        final pd = sha1.convert(utf8.encode('$senha$hu$digest')).toString();
-        final r = await _chamar(
-            'userinfo',
-            {
-              'getauth': '1',
-              'logout': '1',
-              'username': usuario,
-              'digest': digest,
-              'passworddigest': pd,
-              'authexpire': '${60 * 60 * 24 * 365}',
-              'authinactiveexpire': '${60 * 60 * 24 * 180}',
-              'device': 'Minhas Aulas (Android)',
-            },
-            noHost: h,
-            semChave: true);
-        await _guardarLogin(h, '${r['auth']}', 'auth', (r['email'] as String?) ?? usuario);
-        return;
-      } on PCloudErro catch (e) {
-        // guarda o erro mais útil (duas etapas / muitas tentativas valem mais que "senha errada")
-        if (pior == null || e.codigo == 2297 || e.codigo == 2064 || e.codigo == 4000) pior = e;
-        if (e.codigo == 2297 || e.codigo == 2064 || e.codigo == 4000 || e.codigo == -1) break;
+      final regiao = h.startsWith('e') ? 'Europa' : 'EUA';
+      final tentativas = <(String, Future<Map<String, dynamic>> Function())>[
+        (
+          'digest',
+          () async {
+            final d = await _chamar('getdigest', const {}, noHost: h, semChave: true);
+            final digest = '${d['digest']}';
+            final hu = sha1.convert(utf8.encode(usuario)).toString();
+            final pd = sha1.convert(utf8.encode('$senha$hu$digest')).toString();
+            return _chamar('userinfo', {...extras, 'username': usuario, 'digest': digest, 'passworddigest': pd}, noHost: h, semChave: true);
+          }
+        ),
+        ('senha', () => _chamar('userinfo', {...extras, 'username': usuario, 'password': senha}, noHost: h, semChave: true, post: true)),
+        ('senha-url', () => _chamar('userinfo', {...extras, 'username': usuario, 'password': senha}, noHost: h, semChave: true)),
+      ];
+      for (final (nome, t) in tentativas) {
+        try {
+          final r = await t();
+          final auth = r['auth'];
+          if (auth == null || '$auth'.isEmpty) {
+            erros.add('$regiao/$nome: sem chave');
+            continue;
+          }
+          await _guardarLogin(h, '$auth', 'auth', (r['email'] as String?) ?? usuario);
+          return;
+        } on PCloudErro catch (e) {
+          erros.add('$regiao/$nome: ${e.codigo}');
+          if (e.codigo == 2297 || e.codigo == 2064) {
+            // conta com verificação em duas etapas: o pCloud manda uma chave temporária
+            final tok = ultimaResposta?['token'];
+            _duasEtapas = (h, tok == null ? null : '$tok', usuario);
+            throw PCloudErro(2297, traduzir(2297, ''));
+          }
+          if (e.codigo == 4000 || e.codigo == -1) rethrow;
+          if (e.codigo == 2000) util ??= e;
+        }
       }
     }
-    throw pior ?? const PCloudErro(2000, 'Não consegui entrar.');
+    if (util != null) throw PCloudErro(2000, '${_texto(2000, '')} [${erros.join(' · ')}]');
+    throw PCloudErro(-5, 'O pCloud não aceitou o login [${erros.join(' · ')}]');
+  }
+
+  (String, String?, String)? _duasEtapas;
+  bool get esperandoCodigo => _duasEtapas != null;
+
+  /// Segunda etapa: o código do app autenticador / SMS / e-mail.
+  Future<void> entrarCodigo(String codigo) async {
+    final d = _duasEtapas;
+    if (d == null) throw const PCloudErro(-6, 'Entre com e-mail e senha de novo.');
+    final (h, tok, usuario) = d;
+    if (tok == null) throw const PCloudErro(-6, 'O pCloud não mandou a chave da segunda etapa.');
+    final r = await _chamar('tfa_login', {'token': tok, 'code': codigo.trim(), 'trustdevice': '1', 'getauth': '1'}, noHost: h, semChave: true);
+    final auth = r['auth'] ?? r['token'];
+    if (auth == null) throw const PCloudErro(-6, 'O pCloud não devolveu a chave de acesso.');
+    _duasEtapas = null;
+    await _guardarLogin(h, '$auth', 'auth', (r['email'] as String?) ?? usuario);
   }
 
   Future<void> _guardarLogin(String h, String c, String tipo, String? mail) async {
@@ -431,7 +477,7 @@ class PCloud extends ChangeNotifier {
     erro = null;
     notifyListeners();
     try {
-      final r = await _chamar('listfolder', {'folderid': '$raizId', 'recursive': '1'});
+      final r = await _chamar('listfolder', {'folderid': '$raizId', 'recursive': '1'}, deslogar: true);
       final p = Pasta.de(r['metadata'] as Map);
       if (raizId != 0) raizNome = p.nome;
       arvore = p;

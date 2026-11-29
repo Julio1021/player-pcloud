@@ -137,7 +137,7 @@ void main() {
   testWidgets('11 início escuro', (t) async {
     Cor.p = paletaAurora;
     await _print(t, const TelaInicio(), '11-inicio-aurora');
-    Cor.p = paletaMenta;
+    Cor.p = paletaAzul;
   }, skip: !_ligado);
 
   testWidgets('12 ajustes deitado (painel)', (t) async {

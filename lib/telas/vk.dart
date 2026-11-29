@@ -1073,7 +1073,7 @@ class _TelaAlbumVkState extends State<TelaAlbumVk> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(_total > 0 ? 'Carregando $_feitos de $_total vídeos…' : 'Carregando…', style: Txt.legenda),
                       const SizedBox(height: 8),
-                      BarraProgresso(valor: _total > 0 ? _feitos / _total : 0, altura: 5),
+                      BarraProgresso(valor: _total > 0 ? _feitos / _total : 0, altura: 5, cor: Cor.violeta),
                     ]),
                   ),
                 ),

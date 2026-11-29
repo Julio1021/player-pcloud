@@ -174,24 +174,25 @@ class Ajustes extends ChangeNotifier {
   bool janelaAoSair = true; // ao sair do app: janela flutuante (senão, continua só o áudio)
   bool lembrarVelocidade = true;
   int pulo = 10; // segundos do toque duplo
-  String tema = 'menta'; // 'menta' (claro, verde) ou 'aurora' (escuro, violeta)
+  String tema = 'azul'; // 'azul' (claro, azul royal) ou 'aurora' (escuro, violeta)
 
   Future<void> carregar() async {
     final sp = await SharedPreferences.getInstance();
     qualidadeWifi = sp.getString('aj.qw') ?? qualidadeWifi;
     qualidadeDados = sp.getString('aj.qd') ?? qualidadeDados;
+    if (sp.getString('aj.tema') == 'menta') await sp.setString('aj.tema', 'azul'); // migra o tema antigo
     velocidade = sp.getDouble('aj.vel') ?? velocidade;
     proximaAuto = sp.getBool('aj.prox') ?? proximaAuto;
     janelaAoSair = sp.getBool('aj.pip') ?? janelaAoSair;
     lembrarVelocidade = sp.getBool('aj.lvel') ?? lembrarVelocidade;
     pulo = sp.getInt('aj.pulo') ?? pulo;
     tema = sp.getString('aj.tema') ?? tema;
-    Cor.p = temas[tema] ?? paletaMenta;
+    Cor.p = temas[tema] ?? paletaAzul;
   }
 
   Future<void> mudar(void Function(Ajustes a) f) async {
     f(this);
-    Cor.p = temas[tema] ?? paletaMenta;
+    Cor.p = temas[tema] ?? paletaAzul;
     notifyListeners();
     final sp = await SharedPreferences.getInstance();
     await sp.setString('aj.qw', qualidadeWifi);

@@ -28,20 +28,20 @@ class Paleta {
   });
 }
 
-/// "Menta": claro, verde-esmeralda com toque de azul-petróleo.
-const paletaMenta = Paleta(
+/// "Azul Royal": claro, azul royal sólido.
+const paletaAzul = Paleta(
   claro: true,
-  fundo: Color(0xFFF2F7F4),
+  fundo: Color(0xFFF1F4FD),
   fundo2: Color(0xFFFFFFFF),
   cartao: Color(0xFFFFFFFF),
-  cartao2: Color(0xFFE6F0EA),
-  borda: Color(0x1A0F3B2A),
-  texto: Color(0xFF0D1F17),
-  texto2: Color(0xFF4A6157),
-  texto3: Color(0xFF8A9C94),
-  p1: Color(0xFF0E9F6E),
-  p2: Color(0xFF2CC98F),
-  p3: Color(0xFF0B8F9C),
+  cartao2: Color(0xFFE6ECFB),
+  borda: Color(0x14173A8A),
+  texto: Color(0xFF0E1A3C),
+  texto2: Color(0xFF47527A),
+  texto3: Color(0xFF8991B4),
+  p1: Color(0xFF2B55DF),
+  p2: Color(0xFF4E7BFF),
+  p3: Color(0xFF2E86E6),
   verde: Color(0xFF15A34A),
   ambar: Color(0xFFD97706),
   erro: Color(0xFFE11D48),
@@ -66,11 +66,11 @@ const paletaAurora = Paleta(
   erro: Color(0xFFFF6B81),
 );
 
-const temas = {'menta': paletaMenta, 'aurora': paletaAurora};
+const temas = {'azul': paletaAzul, 'aurora': paletaAurora};
 
 class Cor {
   /// Tema em uso (muda nos Ajustes).
-  static Paleta p = paletaMenta;
+  static Paleta p = paletaAzul;
 
   static bool get claro => p.claro;
   static Color get fundo => p.fundo;
@@ -112,14 +112,14 @@ class Cor {
     [Color(0xFF20C9A6), Color(0xFF7C6CFF)],
   ];
   static const _capasClaro = [
-    [Color(0xFF0E9F6E), Color(0xFF34D399)],
-    [Color(0xFF0B8F9C), Color(0xFF2DD4BF)],
-    [Color(0xFF65A30D), Color(0xFFA3E635)],
-    [Color(0xFF0F766E), Color(0xFF14B8A6)],
-    [Color(0xFF16A34A), Color(0xFF86EFAC)],
+    [Color(0xFF2B55DF), Color(0xFF4E7BFF)],
+    [Color(0xFF1D4ED8), Color(0xFF38BDF8)],
+    [Color(0xFF4338CA), Color(0xFF6366F1)],
     [Color(0xFF0369A1), Color(0xFF22D3EE)],
-    [Color(0xFFCA8A04), Color(0xFFFACC15)],
-    [Color(0xFF047857), Color(0xFF6EE7B7)],
+    [Color(0xFF3B5BDB), Color(0xFF748FFC)],
+    [Color(0xFF075985), Color(0xFF38BDF8)],
+    [Color(0xFF5B21B6), Color(0xFF7C8BFF)],
+    [Color(0xFF1E40AF), Color(0xFF60A5FA)],
   ];
 
   static List<Color> capa(String nome) {

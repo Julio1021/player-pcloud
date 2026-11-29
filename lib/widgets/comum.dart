@@ -138,7 +138,7 @@ class BarraProgresso extends StatelessWidget {
             Positioned.fill(child: ColoredBox(color: fundo ?? Cor.tinta(.12))),
             FractionallySizedBox(
               widthFactor: valor.clamp(0.0, 1.0).toDouble(),
-              child: DecoratedBox(decoration: BoxDecoration(color: cor, gradient: cor == null ? Cor.degrade : null)),
+              child: DecoratedBox(decoration: BoxDecoration(color: cor ?? Cor.vermelho)),
             ),
           ]),
         ),
@@ -184,7 +184,7 @@ class _Anel extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 4
           ..strokeCap = StrokeCap.round
-          ..shader = SweepGradient(colors: [Cor.violeta, Cor.magenta, Cor.violeta], transform: GradientRotation(-1.5708)).createShader(r));
+          ..color = Cor.vermelho);
   }
 
   @override

@@ -69,7 +69,7 @@ class TelaAjustes extends StatelessWidget {
             Row(children: [
               Expanded(child: _CartaoTema(id: 'azul', nome: 'Azul Royal', sub: 'Claro · azul', atual: aj.tema)),
               const SizedBox(width: 10),
-              Expanded(child: _CartaoTema(id: 'aurora', nome: 'Aurora', sub: 'Escuro · violeta', atual: aj.tema)),
+              Expanded(child: _CartaoTema(id: 'laranja', nome: 'Laranja', sub: 'Claro · laranja/cinza', atual: aj.tema)),
             ]),
             const _Grupo('Biblioteca'),
             _Linha(

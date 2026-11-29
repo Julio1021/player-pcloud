@@ -1,5 +1,5 @@
-// Visual do app: escuro, "cinema", com destaque em degradê violeta → magenta
-// e um toque de ciano. Fontes: Bricolage (títulos) e Jakarta (texto).
+// Visual do app: temas claros sólidos (Azul Royal e Laranja).
+// Fontes: Bricolage (títulos) e Jakarta (texto).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +9,7 @@ class Paleta {
   final Color fundo, fundo2, cartao, cartao2, borda, texto, texto2, texto3;
   final Color p1, p2, p3; // primária, secundária (degradê) e destaque
   final Color verde, ambar, erro;
+  final List<List<Color>> capas; // cores das capas de curso (degradês)
   const Paleta({
     required this.claro,
     required this.fundo,
@@ -25,8 +26,31 @@ class Paleta {
     required this.verde,
     required this.ambar,
     required this.erro,
+    required this.capas,
   });
 }
+
+const _capasAzul = [
+  [Color(0xFF2B55DF), Color(0xFF4E7BFF)],
+  [Color(0xFF1D4ED8), Color(0xFF38BDF8)],
+  [Color(0xFF4338CA), Color(0xFF6366F1)],
+  [Color(0xFF0369A1), Color(0xFF22D3EE)],
+  [Color(0xFF3B5BDB), Color(0xFF748FFC)],
+  [Color(0xFF075985), Color(0xFF38BDF8)],
+  [Color(0xFF5B21B6), Color(0xFF7C8BFF)],
+  [Color(0xFF1E40AF), Color(0xFF60A5FA)],
+];
+
+const _capasLaranja = [
+  [Color(0xFFF97316), Color(0xFFFDBA74)],
+  [Color(0xFFEA580C), Color(0xFFFB923C)],
+  [Color(0xFFB45309), Color(0xFFF59E0B)],
+  [Color(0xFF78716C), Color(0xFFBCB6AF)],
+  [Color(0xFFC2410C), Color(0xFFFB923C)],
+  [Color(0xFF57534E), Color(0xFFA8A29E)],
+  [Color(0xFFD97706), Color(0xFFFCD34D)],
+  [Color(0xFF9A3412), Color(0xFFF97316)],
+];
 
 /// "Azul Royal": claro, azul royal sólido.
 const paletaAzul = Paleta(
@@ -45,28 +69,30 @@ const paletaAzul = Paleta(
   verde: Color(0xFF15A34A),
   ambar: Color(0xFFD97706),
   erro: Color(0xFFE11D48),
+  capas: _capasAzul,
 );
 
-/// "Aurora": escuro, violeta → magenta com toque de ciano.
-const paletaAurora = Paleta(
-  claro: false,
-  fundo: Color(0xFF07070D),
-  fundo2: Color(0xFF0E0F18),
-  cartao: Color(0xFF14151F),
-  cartao2: Color(0xFF1B1D2A),
-  borda: Color(0x14FFFFFF),
-  texto: Color(0xFFF3F3F8),
-  texto2: Color(0xFFA6A8BC),
-  texto3: Color(0xFF6C6F86),
-  p1: Color(0xFF7C6CFF),
-  p2: Color(0xFFC45BFF),
-  p3: Color(0xFF3FD5FF),
-  verde: Color(0xFF3EE6A0),
-  ambar: Color(0xFFFFB547),
-  erro: Color(0xFFFF6B81),
+/// "Laranja": claro, laranja sólido sobre cinza.
+const paletaLaranja = Paleta(
+  claro: true,
+  fundo: Color(0xFFF5F5F4),
+  fundo2: Color(0xFFFFFFFF),
+  cartao: Color(0xFFFFFFFF),
+  cartao2: Color(0xFFECECEA),
+  borda: Color(0x14292524),
+  texto: Color(0xFF1C1917),
+  texto2: Color(0xFF57534E),
+  texto3: Color(0xFF9A948E),
+  p1: Color(0xFFF15A00),
+  p2: Color(0xFFFF8A3D),
+  p3: Color(0xFF64748B),
+  verde: Color(0xFF16A34A),
+  ambar: Color(0xFFB45309),
+  erro: Color(0xFFDC2626),
+  capas: _capasLaranja,
 );
 
-const temas = {'azul': paletaAzul, 'aurora': paletaAurora};
+const temas = {'azul': paletaAzul, 'laranja': paletaLaranja};
 
 class Cor {
   /// Tema em uso (muda nos Ajustes).
@@ -101,34 +127,12 @@ class Cor {
   static LinearGradient get degradeCiano => LinearGradient(colors: [p.p3, p.p1], begin: Alignment.topLeft, end: Alignment.bottomRight);
 
   /// Cores para as capas das pastas (cada curso ganha uma, pelo nome).
-  static const _capasEscuro = [
-    [Color(0xFF7C6CFF), Color(0xFFC45BFF)],
-    [Color(0xFF3FD5FF), Color(0xFF5B6CFF)],
-    [Color(0xFFFF7A59), Color(0xFFFF3D8B)],
-    [Color(0xFF3EE6A0), Color(0xFF1FA2FF)],
-    [Color(0xFFFFB547), Color(0xFFFF6B3D)],
-    [Color(0xFFB06CFF), Color(0xFF3FD5FF)],
-    [Color(0xFFFF5EA8), Color(0xFF8B5CFF)],
-    [Color(0xFF20C9A6), Color(0xFF7C6CFF)],
-  ];
-  static const _capasClaro = [
-    [Color(0xFF2B55DF), Color(0xFF4E7BFF)],
-    [Color(0xFF1D4ED8), Color(0xFF38BDF8)],
-    [Color(0xFF4338CA), Color(0xFF6366F1)],
-    [Color(0xFF0369A1), Color(0xFF22D3EE)],
-    [Color(0xFF3B5BDB), Color(0xFF748FFC)],
-    [Color(0xFF075985), Color(0xFF38BDF8)],
-    [Color(0xFF5B21B6), Color(0xFF7C8BFF)],
-    [Color(0xFF1E40AF), Color(0xFF60A5FA)],
-  ];
-
   static List<Color> capa(String nome) {
     var h = 0;
     for (final c in nome.codeUnits) {
       h = (h * 31 + c) & 0x7fffffff;
     }
-    final l = p.claro ? _capasClaro : _capasEscuro;
-    return l[h % l.length];
+    return p.capas[h % p.capas.length];
   }
 }
 

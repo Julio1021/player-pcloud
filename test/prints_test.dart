@@ -134,9 +134,10 @@ void main() {
     await _print(t, TelaAlbumVk(al: Vk.i.albuns[1]), '14-vk-album');
   }, skip: !_ligado);
 
-  testWidgets('11 início escuro', (t) async {
-    Cor.p = paletaAurora;
-    await _print(t, const TelaInicio(), '11-inicio-aurora');
+  testWidgets('11 tema laranja', (t) async {
+    Cor.p = paletaLaranja;
+    await Reprodutor.i.fechar();
+    await _print(t, const TelaInicio(), '11-inicio-laranja');
     Cor.p = paletaAzul;
   }, skip: !_ligado);
 

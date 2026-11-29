@@ -108,7 +108,9 @@ class Reprodutor extends ChangeNotifier {
       return ['auto', for (final h in hs) '$h'];
     }
     final alt = a.altura;
-    return ['auto', 'original', for (final h in const ['720', '480', '360', '240', '144']) if (alt == 0 || int.parse(h) < alt) h];
+    // áudio que o Android não decodifica: o "original" sai mudo, então não oferece
+    final semOriginal = a.audioIncompativel;
+    return ['auto', if (!semOriginal) 'original', for (final h in const ['720', '480', '360', '240', '144']) if (alt == 0 || int.parse(h) < alt) h];
   }
 
   /// Texto curto da qualidade atual ("Auto · 720p", "Original").
@@ -162,6 +164,11 @@ class Reprodutor extends ChangeNotifier {
       if (q == 'auto') q = rede == 'mobile' ? '480' : 'original';
     }
     if (q != 'original' && a.altura > 0 && int.parse(q) >= a.altura) q = 'original';
+    // áudio incompatível no original (sai mudo): usa a versão convertida do pCloud (vem em AAC)
+    if (q == 'original' && (a.audioIncompativel || Progresso.i.deveConverter(a.id))) {
+      q = a.altura >= 720 || a.altura == 0 ? '720' : (a.altura >= 480 ? '480' : '360');
+      if (a.audioIncompativel) aviso = 'Este vídeo tem um áudio que o Android não toca direto. Usando a versão convertida do pCloud, com som.';
+    }
     return q;
   }
 
@@ -500,6 +507,18 @@ class Reprodutor extends ChangeNotifier {
   }
 
   void limparAviso() => aviso = null;
+
+  /// Para vídeos do pCloud que saem mudos: passa a usar sempre a versão convertida (com som).
+  Future<void> corrigirAudio() async {
+    final a = atual;
+    if (a == null || a.doVk) return;
+    await Progresso.i.forcarConverter(a.id, true);
+    final pos = posicao;
+    aviso = 'Trocando para a versão com som…';
+    await abrir(a, fila, inicio: pos);
+  }
+
+  bool get audioCorrigido => atual != null && Progresso.i.deveConverter(atual!.id);
 
   void redesenhar() => notifyListeners();
 

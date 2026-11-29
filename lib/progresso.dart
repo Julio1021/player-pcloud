@@ -31,6 +31,7 @@ class Progresso extends ChangeNotifier {
   static final Progresso i = Progresso._();
 
   final Map<int, Marca> _m = {};
+  final Set<int> _converter = {}; // vídeos a tocar sempre pela versão convertida (corrigir áudio)
   bool carregado = false;
 
   Future<void> carregar() async {
@@ -41,9 +42,24 @@ class Progresso extends ChangeNotifier {
       if (s != null) {
         (jsonDecode(s) as Map).forEach((k, v) => _m[int.parse('$k')] = Marca.json(int.parse('$k'), v as Map));
       }
+      for (final x in (jsonDecode(sp.getString('conv') ?? '[]') as List)) {
+        _converter.add((x as num).toInt());
+      }
     } catch (_) {}
     await Ajustes.i.carregar();
     carregado = true;
+    notifyListeners();
+  }
+
+  bool deveConverter(int id) => _converter.contains(id);
+  Future<void> forcarConverter(int id, bool v) async {
+    if (v) {
+      _converter.add(id);
+    } else {
+      _converter.remove(id);
+    }
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('conv', jsonEncode(_converter.toList()));
     notifyListeners();
   }
 

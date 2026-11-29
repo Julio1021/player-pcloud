@@ -1407,6 +1407,8 @@ Future<void> abrirOpcoes(BuildContext context, Reprodutor r) => abrirPainel(cont
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             op('Velocidade', '${_vel(r.velocidade)}x', Icons.speed_rounded, () => abrirVelocidade(context, r)),
             if (a != null && a.video) op('Qualidade', r.rotuloQualidade, Icons.high_quality_rounded, () => abrirQualidade(context, r)),
+            if (a != null && a.video && !a.doVk && !r.audioCorrigido)
+              op('Sem som? Corrigir áudio', 'Usa a versão convertida do pCloud (com som)', Icons.volume_up_rounded, r.corrigirAudio),
             op('Timer para parar', r.dormirEm != null ? 'Para às ${_hora(r.dormirEm!)}' : (r.dormirNoFim ? 'No fim da aula' : 'Desligado'), Icons.bedtime_outlined,
                 () => abrirTimer(context, r)),
             if (a != null)

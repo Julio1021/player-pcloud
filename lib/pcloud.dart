@@ -40,7 +40,13 @@ class Arquivo {
   final String nome, tipo, modificado;
   final double duracao; // segundos (0 = desconhecida)
   final int largura, altura;
-  final String codec;
+  final String codec; // codec de vídeo
+  final String audioCodec; // codec de áudio (ex.: aac, mp3, ac3)
+
+  /// Áudio que o player do Android costuma NÃO decodificar (então sai mudo).
+  /// Nesses casos é melhor usar a versão convertida do pCloud, que vem em AAC.
+  static const _audioRuim = {'ac3', 'ac-3', 'eac3', 'e-ac-3', 'eac-3', 'dts', 'dca', 'dtshd', 'truehd', 'mlp', 'wmav1', 'wmav2', 'wmapro', 'wma', 'cook', 'ralf', 'sipr', 'atrac3', 'pcm_s16be', 'pcm_s24be'};
+  bool get audioIncompativel => _audioRuim.contains(audioCodec.toLowerCase().trim());
 
   // ── vídeos do VK ──
   /// 'pc' (pCloud) ou 'vk'.
@@ -71,6 +77,7 @@ class Arquivo {
     this.largura = 0,
     this.altura = 0,
     this.codec = '',
+    this.audioCodec = '',
     this.fonte = 'pc',
     this.vkDono = 0,
     this.vkId = 0,
@@ -105,6 +112,7 @@ class Arquivo {
         largura: _num(m['width']).toInt(),
         altura: _num(m['height']).toInt(),
         codec: '${m['videocodec'] ?? ''}',
+        audioCodec: '${m['audiocodec'] ?? ''}',
       );
 
   factory Arquivo.json(Map m) => Arquivo(
@@ -118,6 +126,7 @@ class Arquivo {
         largura: (m['w'] as num? ?? 0).toInt(),
         altura: (m['h'] as num? ?? 0).toInt(),
         codec: '${m['c'] ?? ''}',
+        audioCodec: '${m['ac'] ?? ''}',
         fonte: '${m['f'] ?? 'pc'}',
         vkDono: (m['vo'] as num? ?? 0).toInt(),
         vkId: (m['vi'] as num? ?? 0).toInt(),
@@ -140,6 +149,7 @@ class Arquivo {
         if (largura > 0) 'w': largura,
         if (altura > 0) 'h': altura,
         if (codec.isNotEmpty) 'c': codec,
+        if (audioCodec.isNotEmpty) 'ac': audioCodec,
         if (fonte != 'pc') 'f': fonte,
         if (vkDono != 0) 'vo': vkDono,
         if (vkId != 0) 'vi': vkId,

@@ -6,6 +6,7 @@ import 'nativo.dart';
 import 'pcloud.dart';
 import 'progresso.dart';
 import 'servico.dart';
+import 'vk.dart';
 import 'tema.dart';
 import 'widgets/comum.dart';
 import 'telas/entrar.dart';
@@ -16,7 +17,7 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   Nativo.ouvir();
-  await Future.wait([iniciarServico(), PCloud.i.carregar(), Progresso.i.carregar()]);
+  await Future.wait([iniciarServico(), PCloud.i.carregar(), Progresso.i.carregar(), Vk.i.carregar()]);
   runApp(const AppAulas());
 }
 

@@ -6,10 +6,12 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
 
+import 'biblioteca.dart';
 import 'nativo.dart';
 import 'pcloud.dart';
 import 'progresso.dart';
 import 'servico.dart';
+import 'vk.dart';
 
 class Reprodutor extends ChangeNotifier {
   Reprodutor._() {
@@ -101,6 +103,10 @@ class Reprodutor extends ChangeNotifier {
   List<String> get qualidades {
     final a = atual;
     if (a == null || a.audio) return const ['original'];
+    if (a.doVk) {
+      final hs = a.alturas.isNotEmpty ? a.alturas : const [720, 480, 360, 240, 144];
+      return ['auto', for (final h in hs) '$h'];
+    }
     final alt = a.altura;
     return ['auto', 'original', for (final h in const ['720', '480', '360', '240', '144']) if (alt == 0 || int.parse(h) < alt) h];
   }
@@ -132,6 +138,7 @@ class Reprodutor extends ChangeNotifier {
 
     atual = a;
     fila = lista.isEmpty ? [a] : lista;
+    if (a.doVk) Vk.i.lembrar(a);
     escolha = 'auto';
     velocidade = Ajustes.i.velocidade;
     carregando = true;
@@ -147,6 +154,7 @@ class Reprodutor extends ChangeNotifier {
   Future<String> _resolver(String e) async {
     final a = atual;
     if (a == null || a.audio) return 'original';
+    if (a.doVk) return _resolverVk(a, e);
     var q = e;
     if (q == 'auto') {
       final rede = await Nativo.rede();
@@ -157,13 +165,43 @@ class Reprodutor extends ChangeNotifier {
     return q;
   }
 
+  /// VK: escolhe uma das alturas que o vídeo tem (a mais alta que não passe do pedido).
+  Future<String> _resolverVk(Arquivo a, String e) async {
+    var alvo = 1080;
+    if (e == 'auto') {
+      final rede = await Nativo.rede();
+      final q = rede == 'mobile' ? Ajustes.i.qualidadeDados : Ajustes.i.qualidadeWifi;
+      alvo = switch (q) {
+        'original' => 1080,
+        'auto' => rede == 'mobile' ? 480 : 1080,
+        _ => int.tryParse(q) ?? 720,
+      };
+    } else {
+      alvo = int.tryParse(e) ?? 720;
+    }
+    final hs = [...a.alturas]..sort((x, y) => y.compareTo(x));
+    if (hs.isEmpty) return '$alvo';
+    return '${hs.firstWhere((h) => h <= alvo, orElse: () => hs.last)}';
+  }
+
   /// Abre a qualidade pedida já pronta para tocar. Para as convertidas tenta, em ordem:
   /// HLS do pCloud, HLS sem limite de taxa e as versões prontas do pCloud (getvideolinks).
   Future<VideoPlayerController> _preparar(String q) async {
     final a = atual!;
+    if (a.doVk && a.externo) {
+      throw _Falha('este vídeo fica em outro site (${a.linkExterno}); abra pelo navegador');
+    }
     final tentativas = <Future<Link> Function()>[
-      if (q == 'original') () => PCloud.i.linkOriginal(a),
-      if (q != 'original') ...[
+      if (a.doVk) ...[
+        () => Vk.i.link(a, int.tryParse(q) ?? 720),
+        () {
+          Vk.i.esquecerLinks(a);
+          return Vk.i.link(a, int.tryParse(q) ?? 720);
+        },
+        () => Vk.i.linkHls(a),
+      ] else if (q == 'original')
+        () => PCloud.i.linkOriginal(a),
+      if (!a.doVk && q != 'original') ...[
         () => PCloud.i.linkConvertido(a, int.parse(q)),
         () => PCloud.i.linkConvertido(a, int.parse(q), simples: true),
         () => PCloud.i.linkVariante(a, int.parse(q)),
@@ -186,7 +224,7 @@ class Reprodutor extends ChangeNotifier {
   }
 
   static String _curto(Object e) {
-    var s = e is PCloudErro ? e.msg : (e is TimeoutException ? 'demorou demais' : '$e');
+    var s = e is PCloudErro ? e.msg : (e is VkErro ? e.msg : (e is TimeoutException ? 'demorou demais' : '$e'));
     s = s.replaceAll(RegExp(r'^(PlatformException|Exception)\(?'), '').replaceAll('\n', ' ');
     return s.length > 90 ? '${s.substring(0, 90)}…' : s;
   }
@@ -220,7 +258,7 @@ class Reprodutor extends ChangeNotifier {
       await c?.dispose();
       if (geracao != _geracao) return;
       // o original pode estar num formato que o celular não abre: tenta a versão convertida
-      if (q == 'original' && atual != null && atual!.video && _tentativas < 2) {
+      if (q == 'original' && atual != null && atual!.video && !atual!.doVk && _tentativas < 2) {
         _tentativas++;
         aviso = 'Não deu para abrir o arquivo original. Usando a versão convertida (720p).';
         await _carregar('720', inicio, tocarDepois: tocarDepois, geracao: geracao);
@@ -489,13 +527,13 @@ class Reprodutor extends ChangeNotifier {
   void _mostrarNaNotificacao() {
     final s = servico, a = atual;
     if (s == null || a == null) return;
-    final curso = PCloud.i.cursoDe(a);
-    final capa = PCloud.i.capa(a.id);
+    final curso = nomeCurso(a);
+    final capa = capaDe(a);
     s.mediaItem.add(MediaItem(
       id: '${a.id}',
       title: a.titulo,
-      album: curso?.nome ?? 'Minhas Aulas',
-      artist: PCloud.i.pasta(a.pasta)?.nome,
+      album: curso.isEmpty ? 'Minhas Aulas' : curso,
+      artist: a.doVk ? 'VK' : nomePasta(a),
       duration: duracao > Duration.zero ? duracao : null,
       artUri: capa == null ? null : Uri.parse(capa),
     ));

@@ -2,6 +2,7 @@
 import 'pcloud.dart';
 import 'progresso.dart';
 import 'reprodutor.dart';
+import 'vk.dart';
 
 var _id = 1000;
 
@@ -103,3 +104,58 @@ void tocarExemplo({bool tocando = false}) {
     ..demoTocando = tocando;
   r.redesenhar();
 }
+
+/// VK de exemplo.
+void usarExemploVk() {
+  final vk = Vk.i
+    ..token = 'demo'
+    ..nome = 'Júlio Motta'
+    ..usuario = 1;
+  const albuns = [
+    AlbumVk(dono: 1, id: 0, titulo: 'Todos os meus vídeos', total: 1840),
+    AlbumVk(dono: 1, id: 11, titulo: 'Direito Administrativo — Estratégia', total: 96),
+    AlbumVk(dono: 1, id: 12, titulo: 'Direito Constitucional', total: 132),
+    AlbumVk(dono: 1, id: 13, titulo: 'Português — Gramática completa', total: 74),
+    AlbumVk(dono: 1, id: 14, titulo: 'Raciocínio Lógico', total: 58),
+    AlbumVk(dono: 1, id: 15, titulo: 'Licitações e Contratos', total: 41),
+  ];
+  vk.albuns = [...albuns];
+  vk.comunidades = const [
+    ComunidadeVk(101, 'Concursos Públicos — Aulas', null),
+    ComunidadeVk(102, 'Direito para Concursos', null),
+    ComunidadeVk(103, 'Cursinho TRT', null),
+  ];
+  final al = albuns[1];
+  final l = [
+    for (var k = 1; k <= 24; k++)
+      Arquivo(
+        id: Arquivo.idVk(1, 500 + k),
+        nome: '${k.toString().padLeft(2, '0')} - ${_admTemas[k % _admTemas.length]}',
+        pasta: 0,
+        duracao: (20 + (k * 7) % 25) * 60.0,
+        fonte: 'vk',
+        vkDono: 1,
+        vkId: 500 + k,
+        grupo: al.titulo,
+        grupoChave: al.chave,
+        alturas: const [1080, 720, 480, 360, 240, 144],
+        altura: 1080,
+        linkExterno: k == 7 ? 'https://youtube.com/' : null,
+      ),
+  ];
+  vk.guardarLista(al, l);
+  final agora = DateTime.now().millisecondsSinceEpoch;
+  final marcas = <int, Marca>{};
+  for (var k = 0; k < 9; k++) {
+    final d = (l[k].duracao * 1000).round();
+    marcas[l[k].id] = Marca(l[k].id, pos: d, dur: d, vista: true, quando: agora - (3000 - k) * 60000);
+  }
+  final d9 = (l[9].duracao * 1000).round();
+  marcas[l[9].id] = Marca(l[9].id, pos: (d9 * .35).round(), dur: d9, quando: agora - 60000);
+  for (final a in [l[9]]) {
+    vk.lembrar(a);
+  }
+  Progresso.i.usarExemplos({...Progresso.i.todas, ...marcas});
+}
+
+const _admTemas = ['Princípios', 'Organização administrativa', 'Atos administrativos', 'Poderes', 'Agentes públicos', 'Responsabilidade civil', 'Improbidade'];

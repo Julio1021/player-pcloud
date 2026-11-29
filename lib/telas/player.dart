@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
+import '../biblioteca.dart';
 import '../nativo.dart';
 import '../pcloud.dart';
 import '../progresso.dart';
@@ -390,7 +391,7 @@ class _ArteAudio extends StatelessWidget {
   const _ArteAudio({required this.a, required this.tocando});
   @override
   Widget build(BuildContext context) {
-    final cores = Cor.capa(PCloud.i.pasta(a.pasta)?.nome ?? a.nome);
+    final cores = Cor.capa(nomePasta(a).isEmpty ? a.nome : nomePasta(a));
     return Container(
       decoration: BoxDecoration(
         gradient: RadialGradient(colors: [cores[0].withValues(alpha: .55), cores[1].withValues(alpha: .18), Colors.black], stops: const [0, .5, 1], radius: 1.1),
@@ -570,7 +571,7 @@ class _Controles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = r.atual;
-    final curso = a == null ? '' : (PCloud.i.cursoDe(a)?.nome ?? '');
+    final curso = a == null ? '' : nomeCurso(a);
     final grande = cheia ? 76.0 : 64.0;
     return Stack(fit: StackFit.expand, children: [
       // escurece em cima e embaixo
@@ -951,18 +952,17 @@ class _Detalhes extends StatelessWidget {
       builder: (context, _) {
         final a = r.atual;
         if (a == null) return const SizedBox();
-        final cam = PCloud.i.caminho(a.pasta);
-        final trilha = cam.length > 1 ? cam.sublist(1).map((p) => p.nome).join('  ›  ') : (cam.isEmpty ? '' : cam.first.nome);
+        final caminho = trilha(a).join('  ›  ');
         final idx = r.indice;
         final vista = Progresso.i.vista(a.id);
-        final materiais = PCloud.i.pasta(a.pasta)?.materiais ?? const <Arquivo>[];
+        final materiais = a.doVk ? const <Arquivo>[] : (PCloud.i.pasta(a.pasta)?.materiais ?? const <Arquivo>[]);
         return CustomScrollView(slivers: [
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (trilha.isNotEmpty)
-                  TextoDegrade(trilha.toUpperCase(), estilo: Txt.mini.copyWith(letterSpacing: 1.1), degrade: Cor.degradeCiano),
+                if (caminho.isNotEmpty)
+                  TextoDegrade(caminho.toUpperCase(), estilo: Txt.mini.copyWith(letterSpacing: 1.1), degrade: Cor.degradeCiano),
                 const SizedBox(height: 6),
                 Text(a.titulo, style: Txt.tituloM.copyWith(fontSize: 21)),
                 const SizedBox(height: 10),
@@ -1165,6 +1165,8 @@ class ItemAula extends StatelessWidget {
                       TextoDegrade('Tocando agora', estilo: Txt.legenda.copyWith(fontWeight: FontWeight.w700, fontSize: 12))
                     else if (frac > 0 && m != null)
                       Text('Faltam ${duracaoCurta(m.falta)}', style: Txt.legenda.copyWith(fontSize: 12))
+                    else if (a.externo)
+                      Text('Abre no navegador', style: Txt.legenda.copyWith(fontSize: 12, color: Cor.ambar))
                     else
                       Text(a.audio ? 'Áudio · aula $numero' : 'Aula $numero', style: Txt.legenda.copyWith(fontSize: 12)),
                   ]),

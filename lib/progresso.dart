@@ -53,6 +53,7 @@ class Progresso extends ChangeNotifier {
   }
 
   Marca? de(int id) => _m[id];
+  Map<int, Marca> get todas => Map.of(_m);
   bool vista(int id) => _m[id]?.vista ?? false;
   double fracao(int id) => _m[id]?.fracao ?? 0;
 
@@ -115,6 +116,21 @@ class Progresso extends ChangeNotifier {
     }
     return r;
   }
+
+  void marcarLista(List<Arquivo> l, bool v) {
+    for (final a in l) {
+      final m = _m.putIfAbsent(a.id, () => Marca(a.id));
+      m.vista = v;
+      if (!v) m.pos = 0;
+    }
+    _salvar();
+    notifyListeners();
+  }
+
+  /// Ordem escolhida para um álbum do VK (true = por nome).
+  Future<bool?> ordemVk(String chave) async => (await SharedPreferences.getInstance()).getBool('vk.ordem.$chave');
+  Future<void> definirOrdemVk(String chave, bool porNome) async =>
+      (await SharedPreferences.getInstance()).setBool('vk.ordem.$chave', porNome);
 
   int vistasEm(Pasta p) => p.todasMidias.where((a) => vista(a.id)).length;
 

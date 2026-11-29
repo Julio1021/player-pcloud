@@ -42,6 +42,24 @@ class Arquivo {
   final int largura, altura;
   final String codec;
 
+  // ── vídeos do VK ──
+  /// 'pc' (pCloud) ou 'vk'.
+  final String fonte;
+  final int vkDono, vkId;
+  final String? vkChave, capaUrl, linkExterno;
+
+  /// Álbum/comunidade de onde veio (para mostrar e para a fila).
+  final String grupo;
+  final String grupoChave;
+
+  /// Qualidades que o VK oferece (alturas, da maior para a menor).
+  final List<int> alturas;
+
+  bool get doVk => fonte == 'vk';
+
+  /// Vídeo que o VK só mostra no site de outra plataforma (YouTube etc.).
+  bool get externo => linkExterno != null;
+
   const Arquivo({
     required this.id,
     required this.nome,
@@ -53,7 +71,26 @@ class Arquivo {
     this.largura = 0,
     this.altura = 0,
     this.codec = '',
+    this.fonte = 'pc',
+    this.vkDono = 0,
+    this.vkId = 0,
+    this.vkChave,
+    this.capaUrl,
+    this.linkExterno,
+    this.grupo = '',
+    this.grupoChave = '',
+    this.alturas = const [],
   });
+
+  /// Número único para um vídeo do VK (negativo, para não colidir com os do pCloud).
+  static int idVk(int dono, int id) {
+    var h = 0xcbf29ce484222325;
+    for (final c in '$dono:$id'.codeUnits) {
+      h ^= c;
+      h = (h * 0x100000001b3) & 0x1FFFFFFFFFFFFF;
+    }
+    return -(h + 1);
+  }
 
   static double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 
@@ -81,6 +118,15 @@ class Arquivo {
         largura: (m['w'] as num? ?? 0).toInt(),
         altura: (m['h'] as num? ?? 0).toInt(),
         codec: '${m['c'] ?? ''}',
+        fonte: '${m['f'] ?? 'pc'}',
+        vkDono: (m['vo'] as num? ?? 0).toInt(),
+        vkId: (m['vi'] as num? ?? 0).toInt(),
+        vkChave: m['vk'] as String?,
+        capaUrl: m['cu'] as String?,
+        linkExterno: m['le'] as String?,
+        grupo: '${m['g'] ?? ''}',
+        grupoChave: '${m['gk'] ?? ''}',
+        alturas: [for (final x in (m['al'] as List? ?? const [])) (x as num).toInt()],
       );
 
   Map<String, dynamic> get json => {
@@ -94,6 +140,15 @@ class Arquivo {
         if (largura > 0) 'w': largura,
         if (altura > 0) 'h': altura,
         if (codec.isNotEmpty) 'c': codec,
+        if (fonte != 'pc') 'f': fonte,
+        if (vkDono != 0) 'vo': vkDono,
+        if (vkId != 0) 'vi': vkId,
+        if (vkChave != null) 'vk': vkChave,
+        if (capaUrl != null) 'cu': capaUrl,
+        if (linkExterno != null) 'le': linkExterno,
+        if (grupo.isNotEmpty) 'g': grupo,
+        if (grupoChave.isNotEmpty) 'gk': grupoChave,
+        if (alturas.isNotEmpty) 'al': alturas,
       };
 
   String get ext {
@@ -101,13 +156,14 @@ class Arquivo {
     return i < 0 ? '' : nome.substring(i + 1).toLowerCase();
   }
 
-  bool get video => tipo.startsWith('video/') || _extVideo.contains(ext);
+  bool get video => doVk || tipo.startsWith('video/') || _extVideo.contains(ext);
   bool get audio => !video && (tipo.startsWith('audio/') || _extAudio.contains(ext));
   bool get midia => video || audio;
   bool get material => !midia && (_extDoc.contains(ext) || tipo.contains('pdf'));
 
   /// Nome sem a extensão, para mostrar.
   String get titulo {
+    if (doVk) return nome;
     final i = nome.lastIndexOf('.');
     return i <= 0 ? nome : nome.substring(0, i);
   }

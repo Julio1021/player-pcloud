@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../biblioteca.dart';
 import '../pcloud.dart';
 import '../tema.dart';
 
@@ -205,7 +206,8 @@ class Capa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cores = Cor.capa(PCloud.i.pasta(arquivo.pasta)?.nome ?? arquivo.nome);
+    final np = nomePasta(arquivo);
+    final cores = Cor.capa(np.isEmpty ? arquivo.nome : np);
     final reserva = DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -226,7 +228,7 @@ class Capa extends StatelessWidget {
       child: ValueListenableBuilder<int>(
         valueListenable: PCloud.i.capasMudaram,
         builder: (_, __, ___) {
-          final url = arquivo.video ? PCloud.i.capa(arquivo.id) : null;
+          final url = capaDe(arquivo);
           if (url == null) return reserva;
           return Image.network(
             url,

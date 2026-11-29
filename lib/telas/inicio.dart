@@ -1,19 +1,25 @@
 // Tela inicial: continuar de onde parou, cursos (pastas) com progresso e busca.
 import 'package:flutter/material.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../biblioteca.dart';
 import '../pcloud.dart';
 import '../progresso.dart';
 import '../reprodutor.dart';
 import '../tema.dart';
 import '../util.dart';
+import '../vk.dart';
 import '../widgets/comum.dart';
 import '../widgets/mini_player.dart';
 import 'ajustes.dart';
 import 'pasta.dart';
 import 'player.dart';
+import 'vk.dart';
 
 class TelaInicio extends StatefulWidget {
-  const TelaInicio({super.key});
+  final int? aba;
+  const TelaInicio({super.key, this.aba});
   @override
   State<TelaInicio> createState() => _TelaInicioState();
 }
@@ -24,6 +30,10 @@ class _TelaInicioState extends State<TelaInicio> {
     super.initState();
     // atualiza a lista ao abrir (a da última vez aparece na hora)
     WidgetsBinding.instance.addPostFrameCallback((_) => PCloud.i.atualizar());
+    SharedPreferences.getInstance().then((sp) {
+      final a = sp.getInt('inicio.aba') ?? 0;
+      if (mounted && widget.aba == null && a != _aba) setState(() => _aba = a);
+    });
   }
 
   String get _saudacao {
@@ -34,8 +44,57 @@ class _TelaInicioState extends State<TelaInicio> {
     return 'Boa noite';
   }
 
+  late int _aba = widget.aba ?? 0; // 0 = pCloud, 1 = VK
+
+  Widget _cabecalho(BuildContext context) => SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_saudacao, style: Txt.legenda.copyWith(fontSize: 14)),
+                  const SizedBox(height: 2),
+                  TextoDegrade('Minhas Aulas',
+                      estilo: Txt.titulo,
+                      degrade: Cor.claro ? LinearGradient(colors: [Cor.texto, Cor.violeta]) : const LinearGradient(colors: [Colors.white, Color(0xFFD9D2FF)])),
+                ]),
+              ),
+              _BotaoRedondo(
+                icone: Icons.search_rounded,
+                aoTocar: _aba == 1
+                    ? (Vk.i.conectado ? () => Navigator.of(context).push(rota(const TelaBuscaVk())) : null)
+                    : (PCloud.i.arvore == null ? null : () => Navigator.of(context).push(rota(const TelaBusca()))),
+              ),
+              const SizedBox(width: 8),
+              _BotaoRedondo(icone: Icons.settings_rounded, aoTocar: () => Navigator.of(context).push(rota(const TelaAjustes()))),
+              const SizedBox(width: 12),
+            ]),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: _Abas(
+                atual: _aba,
+                aoMudar: (v) {
+                  setState(() => _aba = v);
+                  SharedPreferences.getInstance().then((sp) => sp.setInt('inicio.aba', v));
+                  if (v == 1 && Vk.i.conectado && Vk.i.albuns.isEmpty) Vk.i.atualizar();
+                },
+              ),
+            ),
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (_aba == 1) {
+      return Scaffold(
+        bottomNavigationBar: const MiniPlayer(),
+        body: FundoAurora(child: PainelVk(cabecalho: _cabecalho(context))),
+      );
+    }
     return Scaffold(
       bottomNavigationBar: const MiniPlayer(),
       body: FundoAurora(
@@ -46,7 +105,7 @@ class _TelaInicioState extends State<TelaInicio> {
             final raiz = pc.arvore;
             final continuar = [
               for (final m in Progresso.i.continuar())
-                if (pc.arquivo(m.id) != null) pc.arquivo(m.id)!,
+                if (m.id > 0 && pc.arquivo(m.id) != null) pc.arquivo(m.id)!,
             ];
             return RefreshIndicator(
               color: Cor.violeta,
@@ -55,30 +114,7 @@ class _TelaInicioState extends State<TelaInicio> {
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
-                        child: Row(children: [
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(_saudacao, style: Txt.legenda.copyWith(fontSize: 14)),
-                              const SizedBox(height: 2),
-                              TextoDegrade('Minhas Aulas', estilo: Txt.titulo, degrade: Cor.claro ? LinearGradient(colors: [Cor.texto, Cor.violeta]) : const LinearGradient(colors: [Colors.white, Color(0xFFD9D2FF)])),
-                            ]),
-                          ),
-                          _BotaoRedondo(
-                            icone: Icons.search_rounded,
-                            aoTocar: raiz == null ? null : () => Navigator.of(context).push(rota(const TelaBusca())),
-                          ),
-                          const SizedBox(width: 8),
-                          _BotaoRedondo(icone: Icons.settings_rounded, aoTocar: () => Navigator.of(context).push(rota(const TelaAjustes()))),
-                          const SizedBox(width: 12),
-                        ]),
-                      ),
-                    ),
-                  ),
+                  SliverToBoxAdapter(child: _cabecalho(context)),
                   if (pc.erro != null)
                     SliverToBoxAdapter(
                       child: Padding(
@@ -204,8 +240,8 @@ class _Destaque extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = Progresso.i.de(a.id);
-    final curso = PCloud.i.cursoDe(a)?.nome ?? '';
-    final fila = PCloud.i.pasta(a.pasta)?.midias ?? [a];
+    final curso = nomeCurso(a);
+    final fila = filaDe(a);
     final idx = fila.indexWhere((x) => x.id == a.id);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
@@ -298,7 +334,7 @@ class _CartaoContinuar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = Progresso.i.de(a.id);
-    final fila = PCloud.i.pasta(a.pasta)?.midias ?? [a];
+    final fila = filaDe(a);
     return SizedBox(
       width: 200,
       child: GestureDetector(
@@ -562,4 +598,52 @@ String _iniciais(String nome) {
   final fortes = ps.where((w) => w.length > 2).toList();
   final l = (fortes.isEmpty ? ps : fortes).take(2).map((w) => w.characters.first.toUpperCase()).join();
   return l.isEmpty ? '?' : l;
+}
+
+/// Seletor pCloud | VK.
+class _Abas extends StatelessWidget {
+  final int atual;
+  final ValueChanged<int> aoMudar;
+  const _Abas({required this.atual, required this.aoMudar});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget aba(int i, IconData icone, String texto) {
+      final sel = i == atual;
+      return Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => aoMudar(i),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              gradient: sel ? Cor.degrade : null,
+              borderRadius: BorderRadius.circular(100),
+              boxShadow: sel ? [BoxShadow(color: Cor.violeta.withValues(alpha: .3), blurRadius: 14, offset: const Offset(0, 5))] : null,
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icone, size: 18, color: sel ? Colors.white : Cor.texto2),
+              const SizedBox(width: 7),
+              Text(texto, style: Txt.corpoForte.copyWith(fontSize: 13.5, color: sel ? Colors.white : Cor.texto2)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Cor.claro ? Cor.cartao : Colors.white.withValues(alpha: .06),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: Cor.borda),
+      ),
+      child: Row(children: [
+        aba(0, Icons.cloud_rounded, 'pCloud'),
+        aba(1, Icons.smart_display_rounded, 'VK'),
+      ]),
+    );
+  }
 }

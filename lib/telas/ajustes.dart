@@ -6,7 +6,9 @@ import '../pcloud.dart';
 import '../progresso.dart';
 import '../reprodutor.dart';
 import '../tema.dart';
+import '../vk.dart';
 import '../widgets/comum.dart';
+import 'vk.dart';
 
 class TelaAjustes extends StatelessWidget {
   const TelaAjustes({super.key});
@@ -16,7 +18,7 @@ class TelaAjustes extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([Ajustes.i, PCloud.i]),
+        listenable: Listenable.merge([Ajustes.i, PCloud.i, Vk.i]),
         builder: (context, _) {
           final aj = Ajustes.i;
           final pc = PCloud.i;
@@ -86,6 +88,36 @@ class TelaAjustes extends StatelessWidget {
                       : 'Última vez: ${_quando(pc.atualizadoEm!)}',
               aoTocar: pc.atualizar,
             ),
+            const _Grupo('VK'),
+            if (!Vk.i.conectado)
+              _Linha(icone: Icons.link_rounded, titulo: 'Conectar o VK', sub: 'Para assistir aos vídeos do VK neste player', aoTocar: () => conectarVk(context))
+            else ...[
+              _Linha(
+                icone: Icons.smart_display_rounded,
+                titulo: Vk.i.nome ?? 'Conta do VK',
+                sub: 'Conectado · modo ${Vk.i.modoAtual.nome}',
+                aoTocar: () => trocarModoVk(context),
+              ),
+              _Linha(
+                icone: Icons.logout_rounded,
+                titulo: 'Desconectar o VK',
+                sub: 'O progresso das aulas continua guardado',
+                aoTocar: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      backgroundColor: Cor.cartao2,
+                      title: const Text('Desconectar o VK?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Desconectar')),
+                      ],
+                    ),
+                  );
+                  if (ok == true) await Vk.i.sair();
+                },
+              ),
+            ],
             const _Grupo('Qualidade'),
             _Escolha(
               icone: Icons.wifi_rounded,

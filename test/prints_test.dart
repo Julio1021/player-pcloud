@@ -11,6 +11,9 @@ import 'package:aulas/telas/entrar.dart';
 import 'package:aulas/telas/inicio.dart';
 import 'package:aulas/telas/pasta.dart';
 import 'package:aulas/telas/player.dart';
+import 'package:aulas/telas/vk.dart';
+import 'package:aulas/vk.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aulas/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -66,8 +69,10 @@ void main() {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
     m.setMockMethodCallHandler(const MethodChannel('aulas/nativo'), (_) async => null);
+    SharedPreferences.setMockInitialValues({});
     await _fontes();
     usarExemplo();
+    usarExemploVk();
   });
 
   testWidgets('01 entrar', (t) async {
@@ -118,6 +123,15 @@ void main() {
 
   testWidgets('10 ajustes', (t) async {
     await _print(t, const TelaAjustes(), '10-ajustes');
+  }, skip: !_ligado);
+
+  testWidgets('13 VK início', (t) async {
+    await Reprodutor.i.fechar();
+    await _print(t, const TelaInicio(aba: 1), '13-vk-inicio');
+  }, skip: !_ligado);
+
+  testWidgets('14 VK álbum', (t) async {
+    await _print(t, TelaAlbumVk(al: Vk.i.albuns[1]), '14-vk-album');
   }, skip: !_ligado);
 
   testWidgets('11 início escuro', (t) async {

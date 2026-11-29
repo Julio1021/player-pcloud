@@ -1,6 +1,7 @@
 // Uma pasta (curso ou módulo): capa, progresso, subpastas, aulas e materiais.
 import 'package:flutter/material.dart';
 
+import '../biblioteca.dart';
 import '../nativo.dart';
 import '../pcloud.dart';
 import '../progresso.dart';
@@ -347,7 +348,7 @@ Future<void> opcoesAula(BuildContext context, Arquivo a) => abrirPainel(context:
                 title: Text('Assistir do começo', style: Txt.corpoForte),
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  final fila = PCloud.i.pasta(a.pasta)?.midias ?? [a];
+                  final fila = filaDe(a);
                   Reprodutor.i.abrir(a, fila, inicio: Duration.zero);
                   Navigator.of(context).push(rota(const TelaPlayer()));
                 },

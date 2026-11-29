@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../biblioteca.dart';
 import '../pcloud.dart';
 import '../reprodutor.dart';
 import '../tema.dart';
@@ -38,7 +39,7 @@ class _Barra extends StatelessWidget {
     final d = r.duracao.inMilliseconds;
     final frac = d <= 0 ? 0.0 : r.posicao.inMilliseconds / d;
     final c = r.ctrl;
-    final curso = PCloud.i.cursoDe(a)?.nome ?? PCloud.i.pasta(a.pasta)?.nome ?? '';
+    final curso = nomeCurso(a);
     return SafeArea(
       top: false,
       child: Padding(

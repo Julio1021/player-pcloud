@@ -88,6 +88,9 @@ class Cor {
   static Color get ambar => p.ambar;
   static Color get erro => p.erro;
 
+  /// Vermelho da faixa de progresso do vídeo (estilo YouTube), igual nos dois temas.
+  static const vermelho = Color(0xFFFF2D2D);
+
   /// Destaque legível por cima de imagem/vídeo escuro.
   static Color get destaqueNoEscuro => p.claro ? const Color(0xFF7CF0C0) : p.p3;
 

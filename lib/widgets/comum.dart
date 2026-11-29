@@ -126,7 +126,8 @@ class BarraProgresso extends StatelessWidget {
   final double valor;
   final double altura;
   final Color? fundo;
-  const BarraProgresso({super.key, required this.valor, this.altura = 4, this.fundo});
+  final Color? cor; // quando definido, usa cor sólida no lugar do degradê (ex.: vermelho do vídeo)
+  const BarraProgresso({super.key, required this.valor, this.altura = 4, this.fundo, this.cor});
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -137,7 +138,7 @@ class BarraProgresso extends StatelessWidget {
             Positioned.fill(child: ColoredBox(color: fundo ?? Cor.tinta(.12))),
             FractionallySizedBox(
               widthFactor: valor.clamp(0.0, 1.0).toDouble(),
-              child: DecoratedBox(decoration: BoxDecoration(gradient: Cor.degrade)),
+              child: DecoratedBox(decoration: BoxDecoration(color: cor, gradient: cor == null ? Cor.degrade : null)),
             ),
           ]),
         ),

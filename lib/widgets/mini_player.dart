@@ -87,7 +87,7 @@ class _Barra extends StatelessWidget {
                   IconButton(onPressed: r.fechar, icon: Icon(Icons.close_rounded, color: Cor.texto2)),
                 ]),
               ),
-              BarraProgresso(valor: frac, altura: 3, fundo: Colors.transparent),
+              BarraProgresso(valor: frac, altura: 3, fundo: Colors.transparent, cor: Cor.vermelho),
             ]),
           ),
         ),

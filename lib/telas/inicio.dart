@@ -344,7 +344,7 @@ class _CartaoContinuar extends StatelessWidget {
             aspectRatio: 16 / 9,
             child: Stack(fit: StackFit.expand, children: [
               Capa(arquivo: a, raio: 16),
-              Positioned(left: 0, right: 0, bottom: 0, child: BarraProgresso(valor: m?.fracao ?? 0, altura: 4, fundo: Colors.black45)),
+              Positioned(left: 0, right: 0, bottom: 0, child: BarraProgresso(valor: m?.fracao ?? 0, altura: 4, fundo: Colors.black45, cor: Cor.vermelho)),
               Center(
                 child: Container(
                   width: 38,

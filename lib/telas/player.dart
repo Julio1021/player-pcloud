@@ -808,13 +808,13 @@ class _BarraTempoState extends State<BarraTempo> {
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: .38), borderRadius: BorderRadius.circular(6)),
               ),
             ),
-            // assistido
+            // assistido (vermelho, estilo YouTube)
             FractionallySizedBox(
               widthFactor: v,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 height: ativo ? 6 : 4,
-                decoration: BoxDecoration(gradient: Cor.degrade, borderRadius: BorderRadius.circular(6)),
+                decoration: BoxDecoration(color: Cor.vermelho, borderRadius: BorderRadius.circular(6)),
               ),
             ),
             // bolinha
@@ -825,9 +825,9 @@ class _BarraTempoState extends State<BarraTempo> {
                 width: ativo ? 20 : 14,
                 height: ativo ? 20 : 14,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Cor.vermelho,
                   shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: Cor.magenta.withValues(alpha: .7), blurRadius: ativo ? 16 : 8)],
+                  boxShadow: [BoxShadow(color: Cor.vermelho.withValues(alpha: .6), blurRadius: ativo ? 14 : 7)],
                 ),
               ),
             ),
@@ -1143,7 +1143,7 @@ class ItemAula extends StatelessWidget {
                         child: Center(child: _Equalizador(ativo: tocando)),
                       ),
                     if (frac > 0 && !vista)
-                      Positioned(left: 0, right: 0, bottom: 0, child: BarraProgresso(valor: frac, altura: 3, fundo: Colors.black45)),
+                      Positioned(left: 0, right: 0, bottom: 0, child: BarraProgresso(valor: frac, altura: 3, fundo: Colors.black45, cor: Cor.vermelho)),
                   ]),
                 ),
               ),

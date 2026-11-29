@@ -88,7 +88,7 @@ Future<void> iniciarServico() async {
         androidNotificationChannelId: 'br.com.julio.aulas.reproducao',
         androidNotificationChannelName: 'Reprodução das aulas',
         androidNotificationChannelDescription: 'Controles da aula tocando',
-        androidNotificationOngoing: true,
+        androidNotificationOngoing: false,
         androidStopForegroundOnPause: false,
         androidResumeOnClick: true,
         androidNotificationClickStartsActivity: true,

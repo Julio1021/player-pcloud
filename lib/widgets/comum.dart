@@ -15,34 +15,27 @@ class FundoAurora extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.sizeOf(context).width;
-    Widget mancha(Color c, double tam, double op) => Container(
-          width: tam,
-          height: tam,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: c.withValues(alpha: op * intensidade)),
-        );
+    // Fundo calmo: um único brilho suave no topo, bem discreto (nada de manchas pesadas).
     return Stack(children: [
       Positioned.fill(child: ColoredBox(color: Cor.fundo)),
-      Positioned.fill(
+      Positioned(
+        top: -w * .45,
+        left: -w * .15,
+        right: -w * .15,
         child: RepaintBoundary(
           child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70, tileMode: TileMode.decal),
-            child: Stack(clipBehavior: Clip.none, children: [
-              Positioned(top: -w * .35, left: -w * .25, child: mancha(Cor.violeta, w * 1.0, Cor.claro ? .30 : .38)),
-              Positioned(top: -w * .2, right: -w * .45, child: mancha(Cor.magenta, w * .85, Cor.claro ? .30 : .26)),
-              Positioned(top: w * .55, right: -w * .35, child: mancha(Cor.ciano, w * .6, Cor.claro ? .16 : .12)),
-            ]),
-          ),
-        ),
-      ),
-      // escurece embaixo para o conteúdo ficar legível
-      Positioned.fill(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: [0, .45, 1],
-              colors: [Cor.fundo.withValues(alpha: 0), Cor.fundo.withValues(alpha: Cor.claro ? .55 : .7), Cor.fundo],
+            imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90, tileMode: TileMode.decal),
+            child: Container(
+              height: w * 1.1,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Cor.violeta.withValues(alpha: (Cor.claro ? .14 : .20) * intensidade),
+                    Cor.violeta.withValues(alpha: 0),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

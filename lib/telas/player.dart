@@ -572,7 +572,7 @@ class _Controles extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = r.atual;
     final curso = a == null ? '' : nomeCurso(a);
-    final grande = cheia ? 76.0 : 64.0;
+    final grande = cheia ? 62.0 : 54.0;
     return Stack(fit: StackFit.expand, children: [
       // escurece em cima e embaixo
       const IgnorePointer(
@@ -581,8 +581,8 @@ class _Controles extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              stops: [0, .28, .62, 1],
-              colors: [Color(0xB3000000), Color(0x33000000), Color(0x33000000), Color(0xCC000000)],
+              stops: [0, .3, .62, 1],
+              colors: [Color(0x99000000), Color(0x1A000000), Color(0x1A000000), Color(0xB3000000)],
             ),
           ),
         ),
@@ -619,19 +619,19 @@ class _Controles extends StatelessWidget {
                   aoMexer();
                   r.anterior();
                 }),
-                SizedBox(width: cheia ? 26 : 14),
-                _Icone(Icons.replay_10_rounded, tam: cheia ? 36 : 30, aoTocar: () {
+                SizedBox(width: cheia ? 34 : 22),
+                _Icone(Icons.replay_10_rounded, tam: cheia ? 34 : 29, aoTocar: () {
                   aoMexer();
                   r.pular(-Ajustes.i.pulo);
                 }),
-                SizedBox(width: cheia ? 26 : 14),
+                SizedBox(width: cheia ? 32 : 22),
                 _BotaoTocar(r: r, tam: grande, aoMexer: aoMexer),
-                SizedBox(width: cheia ? 26 : 14),
-                _Icone(Icons.forward_10_rounded, tam: cheia ? 36 : 30, aoTocar: () {
+                SizedBox(width: cheia ? 32 : 22),
+                _Icone(Icons.forward_10_rounded, tam: cheia ? 34 : 29, aoTocar: () {
                   aoMexer();
                   r.pular(Ajustes.i.pulo);
                 }),
-                SizedBox(width: cheia ? 26 : 14),
+                SizedBox(width: cheia ? 34 : 22),
                 _Icone(Icons.skip_next_rounded, tam: cheia ? 34 : 28, aoTocar: r.seguinte == null
                     ? null
                     : () {
@@ -735,13 +735,14 @@ class _BotaoTocar extends StatelessWidget {
           height: tam,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: Cor.degrade,
-            boxShadow: [BoxShadow(color: Cor.violeta.withValues(alpha: .55), blurRadius: 26)],
+            color: Colors.black.withValues(alpha: .28),
+            border: Border.all(color: Colors.white.withValues(alpha: .92), width: 1.6),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 12)],
           ),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 180),
-            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-            child: Icon(r.tocando ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(r.tocando), color: Colors.white, size: tam * .52),
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
+            child: Icon(r.tocando ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(r.tocando), color: Colors.white, size: tam * .5),
           ),
         ),
       );

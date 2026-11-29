@@ -668,6 +668,13 @@ class PCloud extends ChangeNotifier {
     return Link(_montar(r), hls: true);
   }
 
+  /// Conversão HLS deixando o pCloud escolher tudo (sem resolução/taxa forçadas).
+  /// Costuma funcionar em arquivos "difíceis" (MKV, H.265) onde a versão com parâmetros falha.
+  Future<Link> linkConvertidoAuto(Arquivo a) async {
+    final r = await _chamar('gethlslink', {'fileid': '${a.id}'});
+    return Link(_montar(r), hls: true);
+  }
+
   /// Versões já convertidas que o pCloud guarda (arquivo comum, não HLS):
   /// pega a de altura mais próxima, sem passar da pedida.
   Future<Link> linkVariante(Arquivo a, int altura) async {

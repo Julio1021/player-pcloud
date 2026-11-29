@@ -212,6 +212,8 @@ class Reprodutor extends ChangeNotifier {
         // HLS (conversão ao vivo): só se não houver a pronta
         () => PCloud.i.linkConvertido(a, int.parse(q)),
         () => PCloud.i.linkConvertido(a, int.parse(q), simples: true),
+        // último recurso: HLS deixando o pCloud escolher tudo (bom para MKV/H.265)
+        () => PCloud.i.linkConvertidoAuto(a),
       ],
     ];
     final erros = <String>[];
@@ -272,9 +274,15 @@ class Reprodutor extends ChangeNotifier {
         return;
       }
       carregando = false;
-      erro = e is PCloudErro
-          ? e.msg
-          : 'Não consegui abrir esta aula. Verifique a internet e tente de novo.${e is _Falha ? '\n(${e.detalhe})' : ''}';
+      final detalhe = '$e'.toLowerCase();
+      if (e is PCloudErro) {
+        erro = e.msg;
+      } else if (detalhe.contains('source error') || detalhe.contains('não tem versões')) {
+        // original que o Android não decodifica e o pCloud não converte (formato/codec)
+        erro = 'Este vídeo está num formato que o aparelho não consegue abrir, e o pCloud não tem uma versão convertida dele.';
+      } else {
+        erro = 'Não consegui abrir esta aula. Verifique a internet e tente de novo.';
+      }
       notifyListeners();
       _enviarEstado();
     }
@@ -360,6 +368,8 @@ class Reprodutor extends ChangeNotifier {
         return;
       }
       erro = 'A reprodução parou. Toque para tentar de novo.';
+      notifyListeners();
+      return; // não salva posição/duração de um player com erro (evita duração falsa)
     }
     if (v.isInitialized && v.duration > Duration.zero) {
       Progresso.i.posicao(a.id, v.position, v.duration);

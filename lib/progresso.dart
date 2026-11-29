@@ -85,6 +85,15 @@ class Progresso extends ChangeNotifier {
 
   void posicao(int id, Duration pos, Duration dur, {bool forcar = false}) {
     if (dur.inMilliseconds <= 0) return;
+    // ignora durações minúsculas (player que falhou reporta algo como 12s) para não gravar duração falsa
+    if (dur.inMilliseconds < 5000) return;
+    final atual = _m[id];
+    // a duração de um vídeo não encolhe: se já temos uma bem maior, não deixa um valor quebrado sobrescrever
+    if (atual != null && atual.dur > 20000 && dur.inMilliseconds < atual.dur ~/ 3) {
+      atual.pos = pos.inMilliseconds;
+      atual.quando = DateTime.now().millisecondsSinceEpoch;
+      return;
+    }
     final m = _m.putIfAbsent(id, () => Marca(id));
     m.pos = pos.inMilliseconds;
     m.dur = dur.inMilliseconds;

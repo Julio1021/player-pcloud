@@ -29,6 +29,20 @@ class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         guardarRetorno(intent)
+        pedirPermissaoNotificacao()
+    }
+
+    /** Sem a permissão de notificação (Android 13+), os controles não aparecem na barra nem na tela de bloqueio. */
+    private fun pedirPermissaoNotificacao() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val p = "android.permission.POST_NOTIFICATIONS"
+            if (checkSelfPermission(p) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                try {
+                    requestPermissions(arrayOf(p), 101)
+                } catch (e: Throwable) {
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

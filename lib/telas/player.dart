@@ -77,10 +77,20 @@ class _TelaPlayerState extends State<TelaPlayer> {
           // janela flutuante: só o vídeo
           return Scaffold(backgroundColor: Colors.black, body: _SoVideo(r: r));
         }
+        // ao voltar com um vídeo tocando: entra na janela flutuante (se a opção estiver ligada)
+        final flutuarAoSair = !deitado && r.atual != null && r.atual!.video && Ajustes.i.janelaAoSair;
         return PopScope(
-          canPop: !(deitado && _forcado),
-          onPopInvokedWithResult: (feito, _) {
-            if (!feito) _telaCheia(true);
+          canPop: !(deitado && _forcado) && !flutuarAoSair,
+          onPopInvokedWithResult: (feito, _) async {
+            if (feito) return;
+            if (deitado && _forcado) {
+              _telaCheia(true);
+              return;
+            }
+            if (flutuarAoSair) {
+              final ok = await Nativo.entrarJanela(r.proporcao);
+              if (!ok && mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+            }
           },
           child: Scaffold(
             backgroundColor: deitado ? Colors.black : Cor.fundo,

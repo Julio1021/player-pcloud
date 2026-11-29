@@ -1,0 +1,90 @@
+name: Compilar app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash -o pipefail -e {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Versão do Flutter
+        run: |
+          mkdir -p /tmp/saida
+          flutter --version | tee /tmp/saida/flutter.txt
+
+      - name: Gerar pastas nativas e configurar
+        env:
+          CHAVE_SENHA: ${{ secrets.CHAVE_SENHA }}
+        run: |
+          flutter create --org br.com.julio --project-name aulas --platforms=android . | tail -3
+          python3 tool/configurar_android.py | tee /tmp/saida/configurar.txt
+
+      - name: Dependências
+        run: flutter pub get 2>&1 | tee /tmp/saida/pub.txt
+
+      - name: Ícone do app
+        run: dart run flutter_launcher_icons 2>&1 | tail -5
+
+      - name: Análise do código
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee /tmp/saida/analise.txt
+
+      - name: Testes
+        run: flutter test test/unidade_test.dart 2>&1 | tee /tmp/saida/testes.txt
+
+      - name: Prints das telas
+        run: |
+          flutter test --update-goldens --dart-define=PRINTS=true --dart-define=FLUTTER_ROOT="$FLUTTER_ROOT" test/prints_test.dart 2>&1 | tee /tmp/saida/prints.txt || echo "prints com falha"
+          cp test/prints/*.png /tmp/saida/ 2>/dev/null || true
+
+      - name: Número da versão
+        id: ver
+        run: echo "n=$(( 100 + ${{ github.run_number }} ))" >> "$GITHUB_OUTPUT"
+
+      - name: APK
+        env:
+          CHAVE_SENHA: ${{ secrets.CHAVE_SENHA }}
+        run: flutter build apk --release --build-number=${{ steps.ver.outputs.n }} --build-name=1.0.${{ steps.ver.outputs.n }} 2>&1 | tee /tmp/saida/build.txt
+
+      - name: Conferir assinatura
+        run: keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk | grep -E "Owner|SHA256" | head -3 | tee /tmp/saida/assinatura.txt
+
+      - name: Publicar a versão para baixar no celular
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk minhas-aulas.apk
+          ls -la minhas-aulas.apk | tee -a /tmp/saida/build.txt
+          gh release delete ultima -y --cleanup-tag 2>/dev/null || true
+          gh release create ultima minhas-aulas.apk --title "Minhas Aulas — última versão (build ${{ steps.ver.outputs.n }})" \
+            --notes "Baixe o minhas-aulas.apk no celular e toque para instalar. Gerado a partir do commit ${GITHUB_SHA::7}." --latest
+
+      - name: Guardar relatório e prints na branch "saida"
+        if: always()
+        run: |
+          echo "${{ job.status }} · build ${{ github.run_number }} · ${GITHUB_SHA::7}" > /tmp/saida/status.txt
+          cd /tmp/saida
+          git init -q -b saida
+          git -c user.name="github-actions" -c user.email="actions@github.com" add -A
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Saída do build ${{ github.run_number }}" --allow-empty
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" saida

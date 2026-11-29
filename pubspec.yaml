@@ -1,0 +1,55 @@
+name: aulas
+description: "Minhas Aulas — player das videoaulas guardadas no pCloud."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  video_player: ^2.9.2
+  audio_service: ^0.18.15
+  shared_preferences: ^2.3.2
+  http: ^1.2.2
+  crypto: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Jakarta
+      fonts:
+        - asset: assets/fonts/Jakarta-400.ttf
+        - asset: assets/fonts/Jakarta-500.ttf
+          weight: 500
+        - asset: assets/fonts/Jakarta-600.ttf
+          weight: 600
+        - asset: assets/fonts/Jakarta-700.ttf
+          weight: 700
+        - asset: assets/fonts/Jakarta-800.ttf
+          weight: 800
+    - family: Bricolage
+      fonts:
+        - asset: assets/fonts/Bricolage-500.ttf
+          weight: 500
+        - asset: assets/fonts/Bricolage-700.ttf
+          weight: 700
+        - asset: assets/fonts/Bricolage-800.ttf
+          weight: 800
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icone.png"
+  min_sdk_android: 26
+  adaptive_icon_background: "assets/icone_fundo.png"
+  adaptive_icon_foreground: "assets/icone_frente.png"

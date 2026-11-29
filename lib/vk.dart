@@ -202,6 +202,7 @@ class Vk extends ChangeNotifier {
   bool pedeCodigo = false;
   bool codigoPorApp = false; // true = app autenticador; false = SMS
   String? telefoneMascara;
+  String? validacaoUrl; // página do VK para confirmar (pode abrir o app VK instalado)
 
   bool get emLogin => _loginEmail != null;
 
@@ -252,8 +253,8 @@ class Vk extends ChangeNotifier {
 
   /// Entra com e-mail/telefone e senha. Chame sem [codigo]/[captcha] no começo;
   /// se o VK pedir, o app mostra o campo e você chama de novo com o valor.
-  Future<void> entrarSenhaVk(String login, String senha, {String? codigo, String? captcha, bool forcarSms = false}) async {
-    final jaNoMeio = emLogin && (codigo != null || captcha != null || forcarSms);
+  Future<void> entrarSenhaVk(String login, String senha, {String? codigo, String? captcha, bool forcarSms = false, bool revalidar = false}) async {
+    final jaNoMeio = emLogin && (codigo != null || captcha != null || forcarSms || revalidar);
     _loginEmail = login.trim();
     _loginSenha = senha;
     VkErro? ultimo;
@@ -278,6 +279,7 @@ class Vk extends ChangeNotifier {
           pedeCodigo = true;
           codigoPorApp = tipo.contains('app') || tipo.contains('2fa_app');
           telefoneMascara = m['phone_mask'] as String?;
+          validacaoUrl = m['redirect_uri'] as String? ?? m['validation_url'] as String?;
           captchaImg = _captchaSid = null;
           notifyListeners();
           throw const VkErro(-20, 'código');
@@ -308,6 +310,13 @@ class Vk extends ChangeNotifier {
     }
   }
 
+  /// Depois de confirmar na página/app do VK: tenta terminar o login no mesmo app
+  /// (a sessão já foi validada), sem precisar digitar código.
+  Future<void> concluirValidacao() async {
+    if (!emLogin) throw const VkErro(-6, 'Comece o login de novo.');
+    await entrarSenhaVk(_loginEmail!, _loginSenha!, revalidar: true);
+  }
+
   Future<void> escolherCliente(int c) async {
     clientePreferido = c;
     final sp = await SharedPreferences.getInstance();
@@ -316,7 +325,7 @@ class Vk extends ChangeNotifier {
   }
 
   void cancelarLoginSenha() {
-    _loginEmail = _loginSenha = _captchaSid = captchaImg = telefoneMascara = null;
+    _loginEmail = _loginSenha = _captchaSid = captchaImg = telefoneMascara = validacaoUrl = null;
     pedeCodigo = false;
     notifyListeners();
   }
@@ -334,7 +343,7 @@ class Vk extends ChangeNotifier {
     token = tok;
     usuario = uid;
     _agente = ua;
-    _loginEmail = _loginSenha = _captchaSid = captchaImg = telefoneMascara = null;
+    _loginEmail = _loginSenha = _captchaSid = captchaImg = telefoneMascara = validacaoUrl = null;
     pedeCodigo = false;
     semArquivos = false;
     final sp = await SharedPreferences.getInstance();

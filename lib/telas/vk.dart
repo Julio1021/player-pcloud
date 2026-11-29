@@ -455,6 +455,31 @@ class _TelaLoginSenhaVkState extends State<TelaLoginSenhaVk> {
         onTap: () => Navigator.pop(c, valor),
       );
 
+  Future<void> _confirmarNoApp() async {
+    final vk = Vk.i;
+    final url = vk.validacaoUrl;
+    if (url == null) return;
+    final confirmou = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => TelaValidacaoVk(url: url)));
+    if (confirmou != true || !mounted) return;
+    setState(() {
+      _entrando = true;
+      _erro = null;
+    });
+    try {
+      await vk.concluirValidacao();
+      if (mounted) Navigator.of(context).pop(true);
+    } on VkErro catch (e) {
+      if (!mounted) return;
+      // se ainda pedir código (-20), mantém a tela e deixa digitar
+      setState(() {
+        _entrando = false;
+        _erro = e.codigo == -20 ? 'Ainda falta confirmar. Tente de novo ou digite o código.' : (e.codigo == -21 ? null : e.msg);
+      });
+    } finally {
+      if (mounted && _entrando) setState(() => _entrando = false);
+    }
+  }
+
   Future<void> _entrar({bool sms = false}) async {
     final vk = Vk.i;
     final l = _login.text.trim(), s = _senha.text;
@@ -578,10 +603,29 @@ class _TelaLoginSenhaVkState extends State<TelaLoginSenhaVk> {
                       ),
                     ]),
                   ),
+                  if (vk.validacaoUrl != null) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: Cor.violeta),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        onPressed: _entrando ? null : _confirmarNoApp,
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: const Text('Confirmar no app/página do VK'),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('Abre a confirmação do VK (pode usar o app VK instalado). Depois de confirmar, o login termina sozinho.',
+                        textAlign: TextAlign.center, style: Txt.legenda.copyWith(fontSize: 11.5, color: Cor.texto3)),
+                    const Row(children: [Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text('ou')), Expanded(child: Divider())]),
+                  ],
                   const SizedBox(height: 12),
                   TextField(
                     controller: _codigo,
-                    autofocus: true,
                     keyboardType: TextInputType.number,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     onSubmitted: (_) => _entrar(),
@@ -775,6 +819,67 @@ class _TelaLoginVkState extends State<TelaLoginVk> {
       );
 }
 
+
+/// Página de confirmação do VK (verificação em duas etapas). Pode abrir o app VK instalado.
+class TelaValidacaoVk extends StatefulWidget {
+  final String url;
+  const TelaValidacaoVk({super.key, required this.url});
+  @override
+  State<TelaValidacaoVk> createState() => _TelaValidacaoVkState();
+}
+
+class _TelaValidacaoVkState extends State<TelaValidacaoVk> {
+  late final WebViewController _web;
+  bool _carregando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _web = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.white)
+      ..setNavigationDelegate(NavigationDelegate(
+        onPageFinished: (_) {
+          if (mounted) setState(() => _carregando = false);
+        },
+        onUrlChange: (c) {
+          // se o VK já devolver um token nesse meio, encerra confirmando
+          final u = c.url ?? '';
+          if (u.contains('access_token=') || u.startsWith(Vk.retorno)) {
+            if (mounted) Navigator.of(context).pop(true);
+          }
+        },
+      ))
+      ..loadRequest(Uri.parse(widget.url));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Cor.fundo,
+          title: const Text('Confirmar no VK'),
+          actions: [
+            TextButton.icon(
+              onPressed: () => Navigator.of(context).pop(true),
+              icon: const Icon(Icons.check_rounded, size: 18),
+              label: const Text('Já confirmei'),
+            ),
+          ],
+          bottom: _carregando ? const PreferredSize(preferredSize: Size.fromHeight(3), child: LinearProgressIndicator(minHeight: 3)) : null,
+        ),
+        body: Column(children: [
+          Container(
+            width: double.infinity,
+            color: Cor.fundo,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text('Confirme o login aqui (ou toque em "abrir no app VK", se aparecer). Depois toque em "Já confirmei".',
+                style: Txt.legenda.copyWith(color: Cor.texto2)),
+          ),
+          Expanded(child: WebViewWidget(controller: _web)),
+        ]),
+      );
+}
 
 // ═══════════════════════════ álbum ═══════════════════════════
 

@@ -77,20 +77,11 @@ class _TelaPlayerState extends State<TelaPlayer> {
           // janela flutuante: só o vídeo
           return Scaffold(backgroundColor: Colors.black, body: _SoVideo(r: r));
         }
-        // ao voltar com um vídeo tocando: entra na janela flutuante (se a opção estiver ligada)
-        final flutuarAoSair = !deitado && r.atual != null && r.atual!.video && Ajustes.i.janelaAoSair;
+        // voltar (ou a setinha) minimiza para a tela inicial com o vídeo na barrinha (mini player)
         return PopScope(
-          canPop: !(deitado && _forcado) && !flutuarAoSair,
-          onPopInvokedWithResult: (feito, _) async {
-            if (feito) return;
-            if (deitado && _forcado) {
-              _telaCheia(true);
-              return;
-            }
-            if (flutuarAoSair) {
-              final ok = await Nativo.entrarJanela(r.proporcao);
-              if (!ok && mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
-            }
+          canPop: !(deitado && _forcado),
+          onPopInvokedWithResult: (feito, _) {
+            if (!feito && deitado && _forcado) _telaCheia(true);
           },
           child: Scaffold(
             backgroundColor: deitado ? Colors.black : Cor.fundo,
@@ -605,7 +596,7 @@ class _Controles extends StatelessWidget {
           child: Column(children: [
             // barra de cima
             Row(children: [
-              _Icone(Icons.keyboard_arrow_down_rounded, tam: 30, aoTocar: () => Navigator.of(context).maybePop(), dica: 'Minimizar'),
+              _Icone(Icons.keyboard_arrow_down_rounded, tam: 30, aoTocar: () => Navigator.of(context).popUntil((r) => r.isFirst), dica: 'Minimizar para a tela inicial'),
               Expanded(
                 child: cheia
                     ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

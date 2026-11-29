@@ -13,6 +13,7 @@ import '../vk.dart';
 import '../widgets/comum.dart';
 import '../widgets/mini_player.dart';
 import 'ajustes.dart';
+import 'navegador.dart';
 import 'pasta.dart';
 import 'player.dart';
 import 'vk.dart';
@@ -67,6 +68,8 @@ class _TelaInicioState extends State<TelaInicio> {
                     ? (Vk.i.conectado ? () => Navigator.of(context).push(rota(const TelaBuscaVk())) : null)
                     : (PCloud.i.arvore == null ? null : () => Navigator.of(context).push(rota(const TelaBusca()))),
               ),
+              const SizedBox(width: 8),
+              _BotaoRedondo(icone: Icons.public_rounded, aoTocar: () => Navigator.of(context).push(rota(const TelaNavegador()))),
               const SizedBox(width: 8),
               _BotaoRedondo(icone: Icons.settings_rounded, aoTocar: () => Navigator.of(context).push(rota(const TelaAjustes()))),
               const SizedBox(width: 12),

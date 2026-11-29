@@ -42,17 +42,20 @@ Future<void> _fontes() async {
 }
 
 Future<void> _print(WidgetTester t, Widget tela, String nome, {Size tam = const Size(390, 844), Future<void> Function()? depois}) async {
+  debugDisableShadows = false;
   t.view.physicalSize = tam * 3;
   t.view.devicePixelRatio = 3;
   await t.pumpWidget(AppAulas(key: UniqueKey(), inicio: tela));
   await t.pump(const Duration(milliseconds: 600));
   if (depois != null) {
     await depois();
+    await t.pump();
     await t.pump(const Duration(milliseconds: 600));
   }
   await expectLater(find.byType(AppAulas), matchesGoldenFile('prints/$nome.png'));
   await t.pumpWidget(const SizedBox());
   await t.pump(const Duration(seconds: 5));
+  debugDisableShadows = true;
 }
 
 void main() {

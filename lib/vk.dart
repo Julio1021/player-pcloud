@@ -6,6 +6,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -103,6 +104,10 @@ class Vk extends ChangeNotifier {
   bool get conectado => token != null;
   ModoVk get modoAtual => modosVk[modo.clamp(0, modosVk.length - 1)];
 
+  /// Identificação usada nas chamadas à API (a do app pelo qual entramos).
+  String? _agente;
+  String get agente => _agente ?? modoAtual.agente;
+
   // ─────────────────────────── guardar ───────────────────────────
 
   Future<void> carregar() async {
@@ -113,6 +118,7 @@ class Vk extends ChangeNotifier {
     nome = sp.getString('vk.nome');
     foto = sp.getString('vk.foto');
     modo = sp.getInt('vk.modo') ?? 0;
+    _agente = sp.getString('vk.agente');
     semArquivos = sp.getBool('vk.semArquivos') ?? false;
     try {
       albuns = [for (final x in jsonDecode(sp.getString('vk.albuns') ?? '[]') as List) AlbumVk.json(x as Map)];
@@ -173,12 +179,163 @@ class Vk extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ───────────────── login com e-mail/telefone e senha ─────────────────
+  //
+  // Alguns apps têm acesso direto aos arquivos de vídeo do VK. O login por senha
+  // usa a identificação de um desses apps. Se um não for aceito, tenta o seguinte.
+  static const _clientesDiretos = [
+    ('2274003', 'hHbZxrka2uZ6jB1inYsH', 'VKAndroidApp/8.30-15500 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt; 2400x1080)'),
+    ('2685278', 'lxhD8OD7dMsqtXIm5IUY', 'KateMobileAndroid/109.1 lite-550 (Android 13; SDK 33; arm64-v8a; Minhas Aulas; pt)'),
+    ('3140623', 'VeWdmVclDCtn6ihuP1nt', 'VKClient/1.0 (iPhone; iOS 16; Minhas Aulas)'),
+  ];
+
+  // Estado enquanto o login por senha espera um código ou um captcha.
+  String? _loginEmail, _loginSenha, _captchaSid;
+  int _loginCliente = 0;
+  String? captchaImg; // imagem do captcha para mostrar
+  bool pedeCodigo = false;
+  bool codigoPorApp = false; // true = app autenticador; false = SMS
+  String? telefoneMascara;
+
+  bool get emLogin => _loginEmail != null;
+
+  Future<String> _deviceId() async {
+    final sp = await SharedPreferences.getInstance();
+    var d = sp.getString('vk.device');
+    if (d == null) {
+      final r = Random.secure();
+      d = List.generate(16, (_) => r.nextInt(16).toRadixString(16)).join();
+      await sp.setString('vk.device', d);
+    }
+    return d;
+  }
+
+  /// Chama o endereço de login direto do VK. Devolve o JSON ou avisa (código/captcha).
+  Future<Map<String, dynamic>> _tokenDireto(int ci, {String? codigo, String? captcha, bool forcarSms = false}) async {
+    final (id, secret, ua) = _clientesDiretos[ci];
+    final q = {
+      'grant_type': 'password',
+      'client_id': id,
+      'client_secret': secret,
+      'username': _loginEmail!,
+      'password': _loginSenha!,
+      '2fa_supported': '1',
+      'scope': 'video,groups,offline,friends',
+      'device_id': await _deviceId(),
+      'v': _versao,
+      'lang': 'pt',
+      if (codigo != null) 'code': codigo,
+      if (forcarSms) 'force_sms': '1',
+      if (_captchaSid != null && captcha != null) ...{'captcha_sid': _captchaSid!, 'captcha_key': captcha},
+    };
+    final Map<String, dynamic> m;
+    try {
+      final r = await _web.get(Uri.https('oauth.vk.com', '/token', q), headers: {'User-Agent': ua}).timeout(const Duration(seconds: 40));
+      m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    } on TimeoutException {
+      throw const VkErro(-1, 'O VK demorou para responder. Tente de novo.');
+    } on SocketException {
+      throw const VkErro(-1, 'Sem conexão com a internet.');
+    } on http.ClientException {
+      throw const VkErro(-1, 'Sem conexão com a internet.');
+    } on FormatException {
+      throw const VkErro(-1, 'Resposta inesperada do VK. Tente de novo.');
+    }
+    return m;
+  }
+
+  /// Entra com e-mail/telefone e senha. Chame sem [codigo]/[captcha] no começo;
+  /// se o VK pedir, o app mostra o campo e você chama de novo com o valor.
+  Future<void> entrarSenhaVk(String login, String senha, {String? codigo, String? captcha, bool forcarSms = false}) async {
+    final jaNoMeio = emLogin && (codigo != null || captcha != null || forcarSms);
+    _loginEmail = login.trim();
+    _loginSenha = senha;
+    VkErro? ultimo;
+    final inicio = jaNoMeio ? _loginCliente : 0;
+    for (var ci = inicio; ci < _clientesDiretos.length; ci++) {
+      _loginCliente = ci;
+      final m = await _tokenDireto(ci, codigo: codigo, captcha: captcha, forcarSms: forcarSms);
+      final erro = m['error'];
+      if (erro == null && m['access_token'] != null) {
+        pedeCodigo = false;
+        captchaImg = _captchaSid = null;
+        await _guardarTokenDireto('${m['access_token']}', (m['user_id'] as num?)?.toInt() ?? 0, _clientesDiretos[ci].$3);
+        return;
+      }
+      final desc = '${m['error_description'] ?? erro}';
+      switch ('$erro') {
+        case 'need_validation':
+          final tipo = '${m['validation_type'] ?? ''}';
+          pedeCodigo = true;
+          codigoPorApp = tipo.contains('app') || tipo.contains('2fa_app');
+          telefoneMascara = m['phone_mask'] as String?;
+          captchaImg = _captchaSid = null;
+          notifyListeners();
+          throw const VkErro(-20, 'código');
+        case 'need_captcha':
+          _captchaSid = '${m['captcha_sid']}';
+          captchaImg = '${m['captcha_img']}';
+          notifyListeners();
+          throw const VkErro(-21, 'captcha');
+        case 'invalid_client':
+          // esse app não serve; tenta o próximo
+          ultimo = const VkErro(-22, 'cliente');
+          continue;
+        default:
+          throw VkErro(-23, _erroLogin('$erro', desc));
+      }
+    }
+    throw ultimo ?? const VkErro(-23, 'Não consegui entrar no VK.');
+  }
+
+  /// Pede ao VK o envio do código por SMS (quando o padrão é app autenticador).
+  Future<void> enviarSms() async {
+    if (!emLogin) return;
+    try {
+      await entrarSenhaVk(_loginEmail!, _loginSenha!, forcarSms: true);
+    } on VkErro catch (e) {
+      if (e.codigo != -20) rethrow; // -20 é o esperado (volta a pedir o código)
+    }
+  }
+
+  void cancelarLoginSenha() {
+    _loginEmail = _loginSenha = _captchaSid = captchaImg = telefoneMascara = null;
+    pedeCodigo = false;
+    notifyListeners();
+  }
+
+  static String _erroLogin(String erro, String desc) => switch (erro) {
+        'invalid_request' || 'invalid_grant' =>
+          desc.contains('captcha') ? 'O VK pediu um captcha. Tente de novo.' : 'E-mail/telefone ou senha incorretos.',
+        'invalid_user' => 'E-mail/telefone ou senha incorretos.',
+        'need_owner_confirmation' => 'O VK precisa que você confirme a entrada no app oficial ou no site. Faça isso e tente de novo.',
+        'account_banned' => 'Esta conta do VK está bloqueada.',
+        _ => '$desc ($erro)',
+      };
+
+  Future<void> _guardarTokenDireto(String tok, int uid, String ua) async {
+    token = tok;
+    usuario = uid;
+    _agente = ua;
+    _loginEmail = _loginSenha = _captchaSid = captchaImg = telefoneMascara = null;
+    pedeCodigo = false;
+    semArquivos = false;
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString('vk.token', tok);
+    await sp.setInt('vk.usuario', uid);
+    await sp.setString('vk.agente', ua);
+    await sp.setBool('vk.semArquivos', false);
+    notifyListeners();
+    await atualizar();
+    await _testarArquivos();
+  }
+
   Future<void> sair() async {
     final sp = await SharedPreferences.getInstance();
-    for (final k in ['vk.token', 'vk.usuario', 'vk.nome', 'vk.foto', 'vk.albuns', 'vk.comunidades', 'vk.semArquivos']) {
+    for (final k in ['vk.token', 'vk.usuario', 'vk.nome', 'vk.foto', 'vk.albuns', 'vk.comunidades', 'vk.semArquivos', 'vk.agente']) {
       await sp.remove(k);
     }
-    token = nome = foto = null;
+    token = nome = foto = _agente = null;
     usuario = 0;
     albuns = [];
     comunidades = [];
@@ -208,7 +365,7 @@ class Vk extends ChangeNotifier {
       try {
         final r = await _web.get(
           Uri.https('api.vk.com', '/method/$metodo', {...p, 'access_token': t, 'v': _versao, 'lang': 'pt'}),
-          headers: {'User-Agent': modoAtual.agente},
+          headers: {'User-Agent': agente},
         ).timeout(const Duration(seconds: 40));
         m = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
       } on TimeoutException {

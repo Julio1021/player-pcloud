@@ -361,7 +361,7 @@ class _LinhaComunidade extends StatelessWidget {
 // ═══════════════════════════ login ═══════════════════════════
 
 Future<void> conectarVk(BuildContext context) async {
-  final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const TelaLoginVk()));
+  final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const TelaLoginSenhaVk()));
   if (ok == true && context.mounted) avisar(context, 'VK conectado!');
 }
 
@@ -394,6 +394,215 @@ Future<void> trocarModoVk(BuildContext context) async {
   if (escolha == null || !context.mounted) return;
   await vk.mudarModo(escolha);
   if (context.mounted) await conectarVk(context);
+}
+
+/// Login com e-mail/telefone e senha (abre o campo de código ou captcha quando o VK pede).
+class TelaLoginSenhaVk extends StatefulWidget {
+  const TelaLoginSenhaVk({super.key});
+  @override
+  State<TelaLoginSenhaVk> createState() => _TelaLoginSenhaVkState();
+}
+
+class _TelaLoginSenhaVkState extends State<TelaLoginSenhaVk> {
+  final _login = TextEditingController();
+  final _senha = TextEditingController();
+  final _codigo = TextEditingController();
+  final _captcha = TextEditingController();
+  bool _verSenha = false, _entrando = false;
+  String? _erro;
+
+  @override
+  void dispose() {
+    Vk.i.cancelarLoginSenha();
+    _login.dispose();
+    _senha.dispose();
+    _codigo.dispose();
+    _captcha.dispose();
+    super.dispose();
+  }
+
+  Future<void> _entrar({bool sms = false}) async {
+    final vk = Vk.i;
+    final l = _login.text.trim(), s = _senha.text;
+    if (l.isEmpty || s.isEmpty) {
+      setState(() => _erro = 'Preencha o e-mail (ou telefone) e a senha.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _entrando = true;
+      _erro = null;
+    });
+    try {
+      if (sms) {
+        await vk.enviarSms();
+        if (mounted) {
+          setState(() => _entrando = false);
+          avisar(context, 'Se houver SMS, ele deve chegar em instantes.');
+        }
+        return;
+      }
+      await vk.entrarSenhaVk(
+        l,
+        s,
+        codigo: vk.pedeCodigo && _codigo.text.trim().isNotEmpty ? _codigo.text.trim() : null,
+        captcha: vk.captchaImg != null && _captcha.text.trim().isNotEmpty ? _captcha.text.trim() : null,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on VkErro catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _entrando = false;
+        // -20 (pede código) e -21 (pede captcha) não são erros: a tela se ajusta
+        _erro = (e.codigo == -20 || e.codigo == -21) ? null : e.msg;
+        if (e.codigo == -21) _captcha.clear();
+      });
+    } finally {
+      if (mounted && _entrando) setState(() => _entrando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vk = Vk.i;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Conectar o VK')),
+      body: ListenableBuilder(
+        listenable: vk,
+        builder: (context, _) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(gradient: Cor.degrade, borderRadius: BorderRadius.circular(15)),
+                    child: const Center(child: Text('VK', style: TextStyle(fontFamily: 'Bricolage', fontWeight: FontWeight.w800, fontSize: 18, color: Colors.white))),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text('Entre na sua conta do VK', style: Txt.tituloM)),
+                ]),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: _login,
+                  enabled: !vk.pedeCodigo,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'E-mail ou telefone', prefixIcon: Icon(Icons.person_outline_rounded)),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _senha,
+                  enabled: !vk.pedeCodigo,
+                  obscureText: !_verSenha,
+                  onSubmitted: (_) => _entrar(),
+                  decoration: InputDecoration(
+                    labelText: 'Senha',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    suffixIcon: IconButton(
+                      icon: Icon(_verSenha ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                      onPressed: () => setState(() => _verSenha = !_verSenha),
+                    ),
+                  ),
+                ),
+                // captcha, quando o VK pede
+                if (vk.captchaImg != null) ...[
+                  const SizedBox(height: 16),
+                  Text('Digite as letras da imagem:', style: Txt.legenda),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(vk.captchaImg!, height: 70, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox(height: 70)),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _captcha,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _entrar(),
+                    decoration: const InputDecoration(labelText: 'Código da imagem', prefixIcon: Icon(Icons.image_outlined)),
+                  ),
+                ],
+                // código da verificação em duas etapas
+                if (vk.pedeCodigo) ...[
+                  const SizedBox(height: 16),
+                  Cartao(
+                    cor: Cor.violeta.withValues(alpha: .10),
+                    padding: const EdgeInsets.all(14),
+                    child: Row(children: [
+                      Icon(Icons.verified_user_outlined, color: Cor.violeta, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          vk.codigoPorApp
+                              ? 'Abra seu app autenticador e digite o código do VK.'
+                              : 'O VK enviou um código por SMS${vk.telefoneMascara != null ? ' para ${vk.telefoneMascara}' : ''}.',
+                          style: Txt.corpo.copyWith(fontSize: 13),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _codigo,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    onSubmitted: (_) => _entrar(),
+                    decoration: const InputDecoration(labelText: 'Código de verificação', prefixIcon: Icon(Icons.pin_rounded)),
+                  ),
+                  if (vk.codigoPorApp)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(onPressed: _entrando ? null : () => _entrar(sms: true), child: const Text('Receber por SMS')),
+                    ),
+                ],
+                const SizedBox(height: 16),
+                BotaoDegrade(
+                  texto: vk.pedeCodigo ? 'Confirmar código' : (vk.captchaImg != null ? 'Confirmar' : 'Entrar'),
+                  icone: Icons.login_rounded,
+                  carregando: _entrando,
+                  aoTocar: _entrando ? null : () => _entrar(),
+                ),
+                if (_erro != null) ...[
+                  const SizedBox(height: 14),
+                  Cartao(
+                    cor: Cor.erro.withValues(alpha: .1),
+                    padding: const EdgeInsets.all(14),
+                    child: Row(children: [
+                      Icon(Icons.error_outline_rounded, color: Cor.erro, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(_erro!, style: Txt.corpo.copyWith(fontSize: 13.5))),
+                    ]),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _entrando
+                        ? null
+                        : () async {
+                            final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const TelaLoginVk()));
+                            if (ok == true && context.mounted) Navigator.of(context).pop(true);
+                          },
+                    icon: const Icon(Icons.public_rounded, size: 18),
+                    label: const Text('Entrar pela página do VK'),
+                  ),
+                ),
+                Text(
+                  'A senha não fica guardada: o VK devolve ao app uma chave de acesso que fica só neste celular.',
+                  textAlign: TextAlign.center,
+                  style: Txt.legenda.copyWith(fontSize: 11.5, color: Cor.texto3),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class TelaLoginVk extends StatefulWidget {

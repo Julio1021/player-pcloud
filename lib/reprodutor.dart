@@ -108,9 +108,7 @@ class Reprodutor extends ChangeNotifier {
       return ['auto', for (final h in hs) '$h'];
     }
     final alt = a.altura;
-    // áudio que o Android não decodifica: o "original" sai mudo, então não oferece
-    final semOriginal = a.audioIncompativel;
-    return ['auto', if (!semOriginal) 'original', for (final h in const ['720', '480', '360', '240', '144']) if (alt == 0 || int.parse(h) < alt) h];
+    return ['auto', 'original', for (final h in const ['720', '480', '360', '240', '144']) if (alt == 0 || int.parse(h) < alt) h];
   }
 
   /// Texto curto da qualidade atual ("Auto · 720p", "Original").
@@ -164,11 +162,10 @@ class Reprodutor extends ChangeNotifier {
       if (q == 'auto') q = rede == 'mobile' ? '480' : 'original';
     }
     if (q != 'original' && a.altura > 0 && int.parse(q) >= a.altura) q = 'original';
-    // áudio incompatível no original (sai mudo): usa a versão convertida do pCloud (vem em AAC).
-    // Mira em 480p: mais leve para o pCloud converter/entregar, evitando travamentos.
-    if (q == 'original' && (a.audioIncompativel || Progresso.i.deveConverter(a.id))) {
-      q = a.altura > 0 && a.altura < 480 ? '360' : '480';
-      if (a.audioIncompativel) aviso = 'Este vídeo tem um áudio que o Android não toca direto. Usando a versão convertida do pCloud, com som.';
+    // só quando VOCÊ pediu "corrigir áudio" neste vídeo: usa a versão convertida (com som),
+    // na melhor qualidade que o pCloud tiver (não rebaixa para 480).
+    if (q == 'original' && Progresso.i.deveConverter(a.id)) {
+      q = a.altura > 0 ? '${a.altura}' : '1080';
     }
     return q;
   }

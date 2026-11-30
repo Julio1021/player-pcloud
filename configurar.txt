@@ -1,0 +1,8 @@
+Configurando o Android…
+  ✓ AndroidManifest.xml (segundo plano, janela flutuante, login)
+  ✓ recursos (tema escuro, ícone da notificação)
+  ✓ código nativo (MainActivity)
+  ✓ build.gradle.kts (minSdk 26, assinatura fixa)
+  ✓ lint do release desligado
+  ✓ removido test/widget_test.dart do modelo
+Pronto.

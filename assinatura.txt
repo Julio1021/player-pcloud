@@ -1,0 +1,2 @@
+V2 Signer: certificate DN: CN=Julio, O=Minhas Aulas, C=BR
+V2 Signer: certificate SHA-256 digest: 268bd597c0bc4db63a46ec85b3a956099220322933ca0b58060161347eb49454

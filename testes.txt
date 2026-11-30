@@ -1,0 +1,8 @@
+
+::group::✅ Passing tests
+✅ ordem natural
+✅ qualidade respeita a proporção e o limite do pCloud
+✅ árvore do listfolder
+::endgroup::
+
+🎉 3 tests passed.

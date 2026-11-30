@@ -1,0 +1,19 @@
+
+::group::✅ Passing tests
+✅ 01 entrar
+✅ 02 início
+✅ 03 início com mini player
+✅ 04 curso
+✅ 05 módulo
+✅ 06 player
+✅ 07 player deitado
+✅ 08 qualidade
+✅ 09 velocidade
+✅ 10 ajustes
+✅ 13 VK início
+✅ 14 VK álbum
+✅ 11 tema laranja
+✅ 12 ajustes deitado (painel)
+::endgroup::
+
+🎉 14 tests passed.

@@ -330,14 +330,21 @@ class Vk extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _erroLogin(String erro, String desc) => switch (erro) {
-        'invalid_request' || 'invalid_grant' =>
-          desc.contains('captcha') ? 'O VK pediu um captcha. Tente de novo.' : 'E-mail/telefone ou senha incorretos.',
-        'invalid_user' => 'E-mail/telefone ou senha incorretos.',
-        'need_owner_confirmation' => 'O VK precisa que você confirme a entrada no app oficial ou no site. Faça isso e tente de novo.',
-        'account_banned' => 'Esta conta do VK está bloqueada.',
-        _ => '$desc ($erro)',
-      };
+  static String _erroLogin(String erro, String desc) {
+    final t = '$erro $desc'.toLowerCase();
+    // bloqueio por muitas tentativas: recusa antes de checar a senha e dura horas
+    if (t.contains('flood') || t.contains('muitas tentativas') || t.contains('too many')) {
+      return 'O VK bloqueou o login por senha nesta conta por excesso de tentativas (passa em algumas horas). Use "Entrar pela página do VK" aqui embaixo — é outro caminho e não cai nesse bloqueio.';
+    }
+    return switch (erro) {
+      'invalid_request' || 'invalid_grant' =>
+        desc.contains('captcha') ? 'O VK pediu um captcha. Tente de novo.' : 'E-mail/telefone ou senha incorretos.',
+      'invalid_user' => 'E-mail/telefone ou senha incorretos.',
+      'need_owner_confirmation' => 'O VK precisa que você confirme a entrada no app oficial ou no site. Faça isso e tente de novo.',
+      'account_banned' => 'Esta conta do VK está bloqueada.',
+      _ => '$desc ($erro)',
+    };
+  }
 
   Future<void> _guardarTokenDireto(String tok, int uid, String ua) async {
     token = tok;
